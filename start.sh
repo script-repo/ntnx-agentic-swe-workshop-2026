@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Workshop topic picker. Run from your clone of this repo on the team VM:   ./start.sh
+# Workshop topic picker: a FACILITATOR / ADVANCED tool (attendees use the browser and never run this).
+# vm-seed/seed-vm.sh calls it non-interactively to pre-stage the team workspaces; run it by hand to stage another topic.
 #   1. shows the topics (READY or WIP), 2. asks which team you are, 3. stages the chosen topic + the lab agent pack
 #   into ~/workshop/<team>-<topic>  (a fresh git repo, personalized for your team).
 # It never overwrites an existing folder, and re-running for the same team + topic changes nothing.
@@ -134,11 +135,10 @@ oc_major=""
 if command -v opencode >/dev/null 2>&1; then oc_major="$(opencode --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"; fi
 use_v1=0
 case "$FORMAT" in v1) use_v1=1 ;; v2) use_v1=0 ;; auto) [ "$oc_major" = 1 ] && use_v1=1 ;; esac
-if [ "$FORMAT" = auto ] && [ -z "$oc_major" ]; then echo "Note: opencode not found, keeping the default (V2) config format. Run prereqs/install-opencode.sh, then re-stage or run scripts/use-opencode-v1.sh in your folder if you installed 1.x."; fi
+if [ "$FORMAT" = auto ] && [ -z "$oc_major" ]; then echo "Note: opencode not found, keeping the default (V2) config format. Run vm-seed/install-opencode.sh, then re-stage or run scripts/use-opencode-v1.sh in your folder if you installed 1.x."; fi
 
 # ---- stage in a temp folder beside the destination, then move into place ------------------------------------------------------
-mkdir -p "$DEST_ROOT"
-tmp="$(mktemp -d "$DEST_ROOT/.staging-XXXXXX")"
+if [ "$DRY" = 1 ]; then tmp="$(mktemp -d)"; else mkdir -p "$DEST_ROOT"; tmp="$(mktemp -d "$DEST_ROOT/.staging-XXXXXX")"; fi
 cleanup() { rm -rf "$tmp"; }
 trap cleanup EXIT
 work="$tmp/$TEAM_SEL-$slug"
@@ -152,7 +152,7 @@ if [[ "$last_applied" == *"lab-agent-pack $pack_ver;"* ]]; then
   echo "Agent pack $pack_ver already applied in this topic."
 else
   echo "Applying lab agent pack $pack_ver (6 agents + skills + vendor reference)..."
-  "$repo/agents/tools/apply-pack.sh" "$work" --backup-dir "$tmp/pack-backup" >"$tmp/apply.log" 2>&1 || { cat "$tmp/apply.log" >&2; echo "apply-pack.sh failed (is PyYAML installed? run prereqs/check.sh)." >&2; exit 1; }
+  "$repo/agents/tools/apply-pack.sh" "$work" --backup-dir "$tmp/pack-backup" >"$tmp/apply.log" 2>&1 || { cat "$tmp/apply.log" >&2; echo "apply-pack.sh failed (is PyYAML installed? ask a facilitator to run vm-seed/seed-vm.sh)." >&2; exit 1; }
 fi
 if [ -x "$work/scripts/stage-personalize.sh" ]; then
   "$work/scripts/stage-personalize.sh" "$TEAM_SEL" "$ORG" "$MODEL" "$POOL" "$SEED" >"$tmp/personalize.log" 2>&1 || { cat "$tmp/personalize.log" >&2; exit 1; }

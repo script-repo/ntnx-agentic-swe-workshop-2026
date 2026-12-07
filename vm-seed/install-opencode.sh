@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install a PINNED OpenCode release for the current user (no sudo). Idempotent.
 #
-# Usage:  prereqs/install-opencode.sh [--version 1.18.29|2.4.5] [--v2] [--force] [--dry-run]
+# Usage:  vm-seed/install-opencode.sh [--version 1.18.29|2.4.5] [--v2] [--force] [--dry-run]
 #                                     [--archive FILE]   use a pre-downloaded release archive (offline VMs)
 # Env:    OPENCODE_VERSION   same as --version (default 1.18.29, the V1 line the lab was tested on)
 #         OPENCODE_HOME      install root (default ~/.opencode; binary lands in $OPENCODE_HOME/bin/opencode,
@@ -131,4 +131,4 @@ case "$VERSION" in
   1.*) echo "This is OpenCode 1.x: topic folders use opencode.json + compat/opencode-v1/ (run scripts/use-opencode-v1.sh in the staged folder)." ;;
   *)   echo "This is OpenCode 2.x: topic folders use opencode.jsonc + .opencode/agents (default format)." ;;
 esac
-echo "Next: prereqs/check.sh"
+echo "Next: vm-seed/verify-vm.sh"

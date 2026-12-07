@@ -12,9 +12,9 @@ Not for attendees' working folders. Contents:
 | `deck/` | workshop deck (`.pdf`, `.pptx`) and the agent-pack mapping deck |
 
 ## Before the day (short)
-1. On each team VM (APP-GRP-01..04): `prereqs/install-all.sh`, then `prereqs/check.sh --endpoint` with the team's `.env`.
+1. Seed each team VM (APP-GRP-01..04) with the one-liner in the top-level `README.md` (details: `vm-seed/README.md`), then `vm-seed/verify-vm.sh --endpoint`. Attendees only open OpenCode (and optionally VS Code) in a browser; they do not clone, install or configure anything. The services are unauthenticated by design for an isolated lab network.
 2. Create the per-team GitHub repos (names `<topic-slug>-<team>`, for example `day56-grp01`) and the checkpoint branches `cp1-spec` ... `cp6-queue` from a dry run (see `topics/01-day56/README.md` and `starter-kits/README.md`).
-3. Dry-run `./start.sh --topic day56 --team grp01 --org <org> --model <model> --dry-run`.
+3. (Optional) Preview staging with `./start.sh --topic day56 --team grp01 --org <org> --model <model> --dry-run`.
 4. Topics 02-06 are scaffolds: build them first, or steer teams to topic 01 / the starter kits.
 
 ## Known gaps

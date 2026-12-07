@@ -2,31 +2,35 @@
 
 All-day, hands-on workshop: **spec in, proof out**. Teams of four use **OpenCode** agents against a **private inference endpoint** to turn a problem into a spec, an MVP, a pipeline (**GitHub Actions -> GHCR -> Flux on NKP**), a promotion path (Dev -> QA -> Prod), evals plus a security pass, and finally an unattended agent queue.
 
-> **Private repository.** It contains facilitator material and use-case write-ups. Do not make it public or fork it publicly. All data in it is **synthetic or public**; never paste real customer, citizen or employee data into anything during the day.
+> All data in this repository is **synthetic or public**; never paste real customer, citizen or employee data into anything during the day. The repository contains no secrets: the inference endpoint and key live in a protected file on each team VM, outside the repo.
 
-## Attendee quickstart (VDI -> clone -> check -> pick -> work)
+## Attendees: you only need a browser
+Your team VM is **already set up** by the facilitator: all packages and tools, this repo, your working folder, and OpenCode with the lab inference endpoint and key. You do not clone, install, or configure anything.
+
+1. Log in to your **VDI desktop** and open a **web browser**.
+2. Open **OpenCode**: `http://<team-vm>:<port>/` (your facilitator tells you the VM name and port, for example the team VM `APP-GRP-01` on port `4096`).
+3. Work in your team folder (OpenCode is already opened in it, for example `grp01-day56`). Describe what you want; the agents and skills are already installed.
+4. **Optional, VS Code in the browser**, same VM: `http://<team-vm>:<port>/` (your facilitator gives the port, for example `8080`). Use it to browse the filesystem, read or edit files, and open a terminal. Edits show up in OpenCode and the other way round.
+
+Follow the lab guide in `labs/` (**Lab 0 -> Lab 6**). Where the guide's Step 0.3 says to clone the repo, **skip it**: it is already on your VM. If you fall behind, the facilitator will point you at a catch-up checkpoint (`scripts/catch-up.sh cpN-...` in your working folder, run from the VS Code terminal).
+
+Something not loading, or the model does not answer? Tell a facilitator; they have a one-command check (`vm-seed/verify-vm.sh`).
+
+## Facilitators: one command per team VM
+On each Linux team VM, as the lab user (a normal account; `sudo` without a password prompt is only needed for the scanners):
 ```bash
-# 1. From your VDI, SSH to your team VM (APP-GRP-01..04) - your facilitator gives you the host name.
-# 2. Clone this repo (your facilitator gives you access), and enter it
-git clone git@github.com:script-repo/ntnx-agentic-swe-workshop-2026.git
-cd ntnx-agentic-swe-workshop-2026
-
-# 3. Settings for the private inference endpoint (values come from your facilitator; .env is git-ignored)
-cp .env.example .env && "${EDITOR:-nano}" .env
-
-# 4. Check the VM is ready (read-only; tells you exactly what is missing)
-./prereqs/check.sh            # add --endpoint to also test the endpoint and your key
-
-# 5. Pick your topic. A menu lists the topics (WIP ones are marked) and stages your working folder
-./start.sh
-#    -> ~/workshop/<team>-<topic>/   (its own git repo, personalized for your team, agents + skills installed)
-
-# 6. Work there
-cd ~/workshop/grp01-day56 && opencode
+curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh | bash
 ```
-`./start.sh` never overwrites anything. Run it again for the same team and topic and it just tells you the folder is already there. Non-interactive form: `./start.sh --topic day56 --team grp01 --org <github-org> --model <model-name>` (see `./start.sh --help`).
+It clones this repo to `~/ntnx-agentic-swe-workshop-2026`, installs pinned **OpenCode** and **code-server** (checksum-verified, user-level), writes the endpoint settings (mode 0600, outside the repo), stages the team workspace, starts both web services and prints the two URLs. Safe to re-run.
 
-Then follow the lab guide in `labs/` (**Lab 0 -> Lab 6**). If you fall behind, the facilitator will point you at a catch-up checkpoint (`scripts/catch-up.sh cpN-...` inside your working folder).
+With your own settings (the key never goes into the URL; set it on the `bash` side of the pipe):
+```bash
+curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh \
+  | NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> bash -s -- --team grp01 --topics 01 --oc-port 4096 --cs-port 8080
+```
+Without the `NAI_*` values it writes placeholders and tells you how to fill them in. Options, the exact steps, ports, services, the sudo step and the unauthenticated-by-design note: [`vm-seed/README.md`](vm-seed/README.md). Check a VM any time: `vm-seed/verify-vm.sh [--endpoint]`.
+
+`start.sh` (topic picker) is a facilitator/advanced tool: it re-stages a topic for a team on a VM that is already seeded (`./start.sh --help`). Seeding uses it for you.
 
 ## Topics
 | # | Topic | Status |
@@ -43,9 +47,10 @@ WIP scaffolds have the folder structure, config and a `TODO` checklist, but **no
 ## Repository layout
 ```
 README.md               this file
-start.sh                topic picker / stager (whiptail or dialog if present, otherwise a numbered menu)
-.env.example            placeholders for the private inference endpoint (NAI_BASE_URL, NAI_API_KEY, NAI_MODEL)
-prereqs/                install-all.sh, install-opencode.sh (pinned, checksum-verified), check.sh (the one check)
+bootstrap.sh            facilitator one-liner: clone + seed a team VM (calls vm-seed/seed-vm.sh)
+vm-seed/                VM seeding: seed-vm.sh, install-opencode.sh, install-code-server.sh, services.sh, verify-vm.sh
+start.sh                topic picker / stager (facilitator/advanced; seeding calls it)
+.env.example            placeholders for the inference endpoint (NAI_BASE_URL, NAI_API_KEY, NAI_MODEL); real values never go in the repo
 agents/                 lab agent pack v0.3.0: 6 agents (V2 + V1 compat), 17 lab-* skills, vendor/ reference copies, tools/, LICENSES/
 topics/                 01-day56 (built) and 02..06 (scaffolds); each has TOPIC.txt (title, status) read by start.sh
 labs/                   lab guide for topic 01 (Markdown + PDF) and its source
@@ -54,17 +59,8 @@ facilitator/            design, run-of-show, agenda, use-case write-ups, deck (P
 NOTICE.md               third-party licence summary (full texts in agents/LICENSES/ and next to each vendored copy)
 ```
 
-## Prerequisites on the team VMs (facilitator)
-Linux x86_64 (the scanner installer is x86_64 only; OpenCode also has an aarch64 build), `git curl tar sha256sum python3>=3.10`, PyYAML, outbound HTTPS to github.com during setup. One command per VM:
-```bash
-prereqs/install-all.sh --dry-run     # preview
-prereqs/install-all.sh               # OpenCode (user-level) + scanners/offline caches (uses sudo) + check
-prereqs/install-all.sh --v2          # same, but OpenCode 2.4.5 instead of 1.18.29
-```
-Details, checksums and offline options: [`prereqs/README.md`](prereqs/README.md).
-
 ## Vendored reference material (decision)
-`agents/vendor/` (about 700 KB: design guidance, starter palettes, review personas from six upstream repos) is **committed** rather than fetched, because it is small, it must work offline on the VMs, and every file is pinned by `agents/vendor/repos.lock` and checksummed in `agents/vendor/MANIFEST.sha256`. Each copy keeps its upstream licence and a `SOURCE.md`. Verify any time: `python3 agents/tools/vendor.py verify` (offline; `prereqs/check.sh` runs it). Facilitators can re-fetch and compare with `agents/tools/fetch-vendor.sh refresh`.
+`agents/vendor/` (about 700 KB: design guidance, starter palettes, review personas from six upstream repos) is **committed** rather than fetched, because it is small, it must work offline on the VMs, and every file is pinned by `agents/vendor/repos.lock` and checksummed in `agents/vendor/MANIFEST.sha256`. Each copy keeps its upstream licence and a `SOURCE.md`. Verify any time: `python3 agents/tools/vendor.py verify` (offline). Facilitators can re-fetch and compare with `agents/tools/fetch-vendor.sh refresh`.
 
 ## Safety rules (every team, every topic)
-Synthetic or public data only. A human approves anything consequential. Agents never run `git push`, `kubectl`, `flux` or `gh`; humans ship. Security testing targets **only your own team's app / QA namespace** after the facilitator confirms scope. No secrets in Git: keys live in environment variables (`.env` is git-ignored).
+Synthetic or public data only. A human approves anything consequential. Agents never run `git push`, `kubectl`, `flux` or `gh`; humans ship. Security testing targets **only your own team's app / QA namespace** after the facilitator confirms scope. No secrets in Git: the endpoint key lives in a 0600 file on the VM, outside the repo.
