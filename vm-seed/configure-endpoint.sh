@@ -220,6 +220,7 @@ env.update({
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
 })
 env.pop("ANTHROPIC_API_KEY", None)                        # x-api-key would be ignored by the gateway and can shadow the token
+d["skipWebFetchPreflight"] = True                         # from the guide: stops the WebFetch tool checking api.anthropic.com on a fenced lab network
 mo = d.setdefault("modelOverrides", {})
 mo.update({
     "claude-opus-5-5": os.environ["CC_OPUS"],             # Claude model ID -> NAI unified endpoint name (task type: Messages)

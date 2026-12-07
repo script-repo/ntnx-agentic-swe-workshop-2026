@@ -163,7 +163,7 @@ PY
   case "${code:-000}" in
     200) if grep -q '"content"' "$tmpb"; then ok "Messages API: POST <gateway>/v1/messages -> 200 with a message"; else wrn "Messages API answered 200 but without message content"; fi ;;
     000|000000) bad "Messages API unreachable (network/DNS/TLS) at the Claude gateway URL" ;;
-    401|403) bad "Messages API rejected the bearer token (HTTP $code): check NAI_CLAUDE_API_KEY / NAI_API_KEY" ;;
+    401|403) bad "Messages API rejected the request (HTTP $code): the bearer token is wrong, or the endpoint name (NAI_CLAUDE_MODEL) is not a unified endpoint that key is attached to (the guide: 'failed to validate API Key against multi-endpoint types')" ;;
     404) bad "Messages API HTTP 404: wrong gateway URL (expect https://<NAI host>/enterpriseai/gateway) or no Messages-type unified endpoint named like NAI_CLAUDE_MODEL" ;;
     400) bad "Messages API HTTP 400: check the endpoint name (NAI_CLAUDE_MODEL) is a unified endpoint of task type Messages; if the gateway rejects beta features, add CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 to env in ~/.claude/settings.json" ;;
     *) wrn "Messages API answered HTTP $code" ;;
