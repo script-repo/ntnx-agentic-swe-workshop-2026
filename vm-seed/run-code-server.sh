@@ -13,7 +13,9 @@ set -a
 [ -f "$CONF/service.env" ] && . "$CONF/service.env"
 set +a
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
-args=(--bind-addr "$CS_HOST:$CS_PORT" --user-data-dir "$HOME/.local/share/code-server" --disable-telemetry --disable-update-check --disable-workspace-trust)
+# GitHub Copilot Chat is bundled with this VS Code build; it is switched off by the user settings that install-code-server.sh
+# writes (chat.disableAIFeatures, github.copilot.enable). The lab uses the OpenCode extension (sst-dev.opencode) instead.
+args=(--bind-addr "$CS_HOST:$CS_PORT" --user-data-dir "${CODE_SERVER_DATA_DIR:-$HOME/.local/share/code-server}" --disable-telemetry --disable-update-check --disable-workspace-trust)
 if [ -n "${CODE_SERVER_PASSWORD:-}" ]; then
   args+=(--auth password); export PASSWORD="$CODE_SERVER_PASSWORD"
 else

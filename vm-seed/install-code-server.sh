@@ -2,8 +2,17 @@
 # Install a PINNED code-server (browser VS Code) for the current user (no sudo). Idempotent.
 #
 # Usage:  vm-seed/install-code-server.sh [--version 4.149.0] [--force] [--dry-run] [--archive FILE]
-# Env:    CODE_SERVER_HOME  install root (default ~/.local/lib/code-server)
-#         BIN_LINK_DIR      where the `code-server` symlink goes (default ~/.local/bin)
+#                                        [--no-extension] [--extension-archive FILE]
+# Env:    CODE_SERVER_HOME      install root (default ~/.local/lib/code-server)
+#         BIN_LINK_DIR          where the `code-server` symlink goes (default ~/.local/bin)
+#         CODE_SERVER_DATA_DIR  --user-data-dir of the service (default ~/.local/share/code-server); the extension and
+#                               the user settings below are written under it (User/settings.json, extensions/)
+#
+# After code-server itself, this script also (1) installs the OFFICIAL OpenCode extension, sst-dev.opencode 1.0.1 (the
+# publisher SST/anomalyco; MIT; published on Open VSX, which is the registry code-server uses), from the Open VSX .vsix,
+# pinned by SHA-256 (equal to the sha256 file Open VSX serves for it); and (2) merges user settings that turn the built-in
+# GitHub Copilot Chat off (chat.disableAIFeatures, github.copilot.enable) so attendees get OpenCode instead.
+# --no-extension skips both; --extension-archive FILE uses a pre-downloaded .vsix (offline VMs; the checksum is still verified).
 #
 # Source: official release assets at github.com/coder/code-server/releases (asset
 # code-server-<ver>-linux-<amd64|arm64>.tar.gz, a self-contained build that bundles its own Node.js).
@@ -13,14 +22,16 @@
 # Linux x86_64 / aarch64, glibc. Needs: curl (unless --archive), tar, sha256sum.
 set -euo pipefail
 
-VERSION=4.149.0; FORCE=0; DRY=0; ARCHIVE=""
+VERSION=4.149.0; FORCE=0; DRY=0; ARCHIVE=""; WITH_EXT=1; EXT_ARCHIVE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="${2:?}"; shift 2 ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY=1; shift ;;
     --archive) ARCHIVE="${2:?}"; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    --no-extension) WITH_EXT=0; shift ;;
+    --extension-archive) EXT_ARCHIVE="${2:?}"; shift 2 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -75,3 +86,71 @@ fi
 run mkdir -p "$LINK_DIR"
 run ln -sfn "$TARGET/bin/code-server" "$LINK_DIR/code-server"
 case ":$PATH:" in *":$LINK_DIR:"*) ;; *) echo "NOTE: $LINK_DIR is not on your PATH. Add:  export PATH=\"$LINK_DIR:\$PATH\"" ;; esac
+
+# ---- OpenCode extension (instead of GitHub Copilot) + user settings ------------------------------------------------------------------
+[ "$WITH_EXT" = 1 ] || { echo "== OpenCode extension skipped (--no-extension)"; exit 0; }
+EXT_ID=sst-dev.opencode; EXT_VER=1.0.1
+EXT_SHA=3720676437e00d8f7b17ff6fdb68137bd5709ee572ed265cd746a1c70a72dec6
+EXT_URL="https://open-vsx.org/api/sst-dev/opencode/$EXT_VER/file/sst-dev.opencode-$EXT_VER.vsix"
+DATA_DIR="${CODE_SERVER_DATA_DIR:-$HOME/.local/share/code-server}"
+CS_BIN="$TARGET/bin/code-server"
+cs() { "$CS_BIN" --user-data-dir "$DATA_DIR" "$@"; }
+has_ext() { local o; o="$(cs --list-extensions --show-versions 2>/dev/null || true)"; grep -qx "$EXT_ID@$EXT_VER" <<<"$o"; }
+
+echo "== extension $EXT_ID $EXT_VER (Open VSX, official OpenCode extension) -> $DATA_DIR/extensions"
+if [ "$DRY" = 0 ] && [ "$FORCE" = 0 ] && has_ext; then
+  echo "Already installed: $EXT_ID@$EXT_VER"
+else
+  XTMP="$(mktemp -d)"; trap 'rm -rf "$XTMP"; [ -z "${TMP:-}" ] || rm -rf "$TMP"' EXIT
+  if [ -n "$EXT_ARCHIVE" ]; then
+    [ -f "$EXT_ARCHIVE" ] || { echo "Extension archive not found: $EXT_ARCHIVE"; exit 1; }
+    run cp "$EXT_ARCHIVE" "$XTMP/ext.vsix"
+  else
+    run curl -fsSL --proto '=https' --tlsv1.2 -o "$XTMP/ext.vsix" "$EXT_URL"
+  fi
+  if [ "$DRY" = 1 ]; then echo "+ verify SHA-256 of the .vsix equals $EXT_SHA"
+  else
+    echo "$EXT_SHA  $XTMP/ext.vsix" | sha256sum -c - || { echo "Checksum mismatch for $EXT_ID - not installing it."; exit 1; }
+  fi
+  run mkdir -p "$DATA_DIR"
+  if [ "$DRY" = 1 ]; then echo "+ code-server --user-data-dir $DATA_DIR --install-extension <vsix>"
+  else cs --install-extension "$XTMP/ext.vsix" 2>&1 | grep -v 'config file' || true; fi
+  if [ "$DRY" = 0 ]; then
+    has_ext || { echo "Extension $EXT_ID@$EXT_VER is not installed after the install step."; exit 1; }
+    echo "Installed: $EXT_ID@$EXT_VER"
+  fi
+fi
+
+echo "== user settings: GitHub Copilot Chat off, OpenCode on ($DATA_DIR/User/settings.json)"
+if [ "$DRY" = 1 ]; then echo "+ merge settings (chat.disableAIFeatures=true, github.copilot.enable={\"*\":false}, ...)"; exit 0; fi
+mkdir -p "$DATA_DIR/User"
+python3 - "$DATA_DIR/User/settings.json" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+want = {
+    "chat.disableAIFeatures": True,                 # hides VS Code's built-in Chat view and disables the bundled Copilot Chat extension
+    "github.copilot.enable": {"*": False},          # no Copilot inline completions, for any language
+    "github.copilot.nextEditSuggestions.enabled": False,
+    "extensions.ignoreRecommendations": True,       # never recommend Copilot or other AI extensions
+    "extensions.autoUpdate": False,                 # keep the pinned OpenCode extension
+    "extensions.autoCheckUpdates": False,
+    "workbench.startupEditor": "none",
+    "terminal.integrated.defaultProfile.linux": "bash",   # the OpenCode extension types `opencode` into a bash terminal
+}
+cur = {}
+if os.path.exists(path):
+    try:
+        with open(path) as f:
+            cur = json.load(f)
+        if not isinstance(cur, dict):
+            raise ValueError("not an object")
+    except Exception as e:
+        print("NOTE: %s is not plain JSON (%s); left unchanged. Add these settings yourself: %s" % (path, e, json.dumps(want)))
+        sys.exit(0)
+cur.update(want)
+tmp = path + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(cur, f, indent=2); f.write("\n")
+os.replace(tmp, path)
+print("settings written: " + ", ".join(sorted(want)))
+PY
