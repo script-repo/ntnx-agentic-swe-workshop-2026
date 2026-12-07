@@ -79,7 +79,7 @@ Upstream repo: `github.com/anomalyco/opencode` (formerly `sst/opencode`; GitHub 
 
 | Version | Role | Linux x64 SHA-256 | Where the hash comes from |
 |---|---|---|---|
-| **1.18.29** (default) | V1 line; same as the lab-hp reference machine | `ea800b7f...1194` | GitHub's recorded asset digest for the release; re-verified by downloading the asset |
+| **1.18.29** (default) | V1 line (the reference version the lab was tested with) | `ea800b7f...1194` | GitHub's recorded asset digest for the release; re-verified by downloading the asset |
 | 2.4.5 | V2 option (`--v2`) | `51a439e5...fdff` | upstream `SHA256SUMS` in the release (the script re-checks it live) and the GitHub digest |
 
 All other Linux variants (arm64, musl, baseline) are pinned in `install-opencode.sh`. The script picks `-baseline` when the CPU lacks AVX2 and `-musl` on musl libc, like the official installer. Offline VM: download the asset on another machine and run `install-opencode.sh --archive FILE`.
