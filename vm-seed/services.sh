@@ -3,6 +3,7 @@
 #   vm-seed/services.sh install|uninstall|start|stop|restart|status
 #   vm-seed/services.sh password    print the OpenCode 2.x web password (user is always "opencode")
 #   vm-seed/services.sh link        print a one-click sign-in URL for the OpenCode web UI (contains the password)
+#   vm-seed/services.sh endpoint    set or rotate the inference endpoint / key (same as configure-endpoint.sh)
 # Mode comes from ~/.config/workshop/seed.conf (SERVICE_MODE), written by seed-vm.sh:
 #   systemd-user    units in ~/.config/systemd/user (needs loginctl enable-linger to survive logout/reboot)
 #   systemd-system  units in /etc/systemd/system with User=<you> (needs root/sudo)
@@ -133,5 +134,8 @@ case "$cmd" in
     tok="$(printf 'opencode:%s' "$pw" | base64 -w0 | python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip(), safe=""))')"
     echo "Open this in the browser (it signs in with the OpenCode password; do not share it outside the team):" >&2
     printf 'http://%s:%s/?auth_token=%s\n' "$host" "$OC_PORT" "$tok" ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  endpoint|configure-endpoint)
+    shift
+    exec "$here/configure-endpoint.sh" "$@" ;;
+  *) sed -n '2,11p' "$0"; exit 2 ;;
 esac

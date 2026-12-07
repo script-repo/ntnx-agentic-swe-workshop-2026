@@ -11,8 +11,8 @@
 #   5. writes the global OpenCode provider config (env references only, no key inside);
 #   6. stages the topic workspaces (start.sh, non-interactive);
 #   7. installs + starts the OpenCode web and code-server services and prints the URLs. OpenCode 2.x (the default) has no
-#      no-auth mode: it always asks for a password (user "opencode"). The seed generates one, or uses WORKSHOP_OC_PASSWORD.
-#      Show it later with:  vm-seed/services.sh password    (one-click sign-in link: vm-seed/services.sh link)
+#      no-auth mode: it always asks for a password (user "opencode", lab default password "opencode"). Override with WORKSHOP_OC_PASSWORD / --oc-password.
+#      A re-run with no flag keeps a password already in service.env. Show it later with:  vm-seed/services.sh password    (link: vm-seed/services.sh link)
 #
 # Endpoint settings (never echoed): flags/env/secrets-file, first match wins:
 #   --secrets-file FILE (KEY=VALUE lines) | env NAI_BASE_URL NAI_API_KEY NAI_MODEL | values already in endpoint.env | placeholders
@@ -23,8 +23,8 @@
 #   --default-topic N       topic OpenCode opens in (default: first of --topics)
 #   --workspace-root DIR    default ~/workshop
 #   --opencode-version V    2.4.5 (default) or 1.18.29 (--v1)         --code-server-version V (default 4.149.0)
-#   --oc-password PW        fixed OpenCode web password for the whole team (also env WORKSHOP_OC_PASSWORD, min 8 chars,
-#                           no spaces or quotes). Default: generated once per VM and kept in service.env (mode 0600).
+#   --oc-password PW        OpenCode web password (also env WORKSHOP_OC_PASSWORD, min 8 chars, no spaces or quotes).
+#                           Default on a fresh VM: the lab default `opencode`. A re-run with no flag keeps the existing one.
 #   --oc-host H --oc-port P default 0.0.0.0 4096                      --cs-host H --cs-port P default 0.0.0.0 8080
 #   --code-server-password PW   optional; default is --auth none (also env CODE_SERVER_PASSWORD)
 #   --service-mode auto|systemd-user|systemd-system|process|none   (default auto)
@@ -119,8 +119,10 @@ NAI_API_KEY="$(pick NAI_API_KEY CHANGE_ME_API_KEY)"
 NAI_MODEL="$(pick NAI_MODEL CHANGE_ME_MODEL)"
 placeholders=()
 for k in NAI_BASE_URL NAI_API_KEY NAI_MODEL; do case "${!k}" in *CHANGE_ME*) placeholders+=("$k") ;; esac; done
-rand() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24; }
-# OpenCode web password. 2.x always needs one: WORKSHOP_OC_PASSWORD / --oc-password, else the one already in service.env, else generated.
+# OpenCode web password. 2.x always needs one:
+#   WORKSHOP_OC_PASSWORD / --oc-password  (override; always applied)
+#   else the password already in service.env  (a re-run with no flag never resets it)
+#   else the lab default `opencode`
 # 1.x has none unless you set one explicitly.
 OC_PW="$OC_PW_IN"
 if [ -n "$OC_PW" ]; then
@@ -129,7 +131,7 @@ if [ -n "$OC_PW" ]; then
 fi
 [ -n "$OC_PW" ] || OC_PW="$(getv "$SVCF" OPENCODE_PASSWORD)"
 [ -n "$OC_PW" ] || OC_PW="$(getv "$SVCF" OPENCODE_SERVER_PASSWORD)"
-if [ "$OC_FLAVOR" = v2 ] && [ -z "$OC_PW" ]; then OC_PW="$(rand)"; fi
+if [ "$OC_FLAVOR" = v2 ] && [ -z "$OC_PW" ]; then OC_PW=opencode; fi
 [ -n "$CS_PW" ] || CS_PW="$(getv "$SVCF" CODE_SERVER_PASSWORD)"
 
 if [ "$OC_FLAVOR" = v2 ]; then oc_login="password, user 'opencode'"; elif [ -n "$OC_PW" ]; then oc_login=password; else oc_login=none; fi
@@ -153,36 +155,20 @@ else echo "PyYAML is required to stage topics: run  sudo apt install python3-yam
 
 # ---- 2. endpoint settings -----------------------------------------------------------------------------------------------------------
 say "2/7 endpoint settings (0600, outside the repo)"
-write_secret() {   # write_secret FILE 'content-producing function'
+write_secret() {   # write_secret FILE 'content-producing function'  (also used later for seed.conf)
   local f="$1" tmp; tmp="$(mktemp "$CONF/.tmp.XXXXXX")"; chmod 600 "$tmp"; "$2" > "$tmp"; mv -f "$tmp" "$f"; chmod 600 "$f"
 }
-emit_endpoint() { printf "NAI_BASE_URL='%s'\nNAI_API_KEY='%s'\nNAI_MODEL='%s'\n" "$NAI_BASE_URL" "$NAI_API_KEY" "$NAI_MODEL"; }
-emit_service() {
-  if [ "$OC_FLAVOR" = v2 ]; then printf "OPENCODE_PASSWORD='%s'\n" "$OC_PW"; else printf "OPENCODE_SERVER_PASSWORD='%s'\n" "$OC_PW"; fi
-  printf "CODE_SERVER_PASSWORD='%s'\n" "$CS_PW"
-}
-if [ "$DRY" = 1 ]; then note "[dry-run] would write $ENVF and $SVCF (0600) in $CONF (0700)"
-else
-  mkdir -p "$CONF"; chmod 700 "$CONF"
-  write_secret "$ENVF" emit_endpoint; write_secret "$SVCF" emit_service
-  note "wrote $ENVF and $SVCF (mode $(stat -c %a "$ENVF"), values hidden)"
-fi
+# One code path: configure-endpoint.sh writes endpoint.env + service.env, the bashrc block, and (when run
+# on its own) restarts OpenCode. The seed passes --no-restart because services start in step 7, and
+# --allow-placeholders so a one-liner without NAI_* still finishes (with a loud warning).
+cfg_args=(--no-restart --allow-placeholders)
+[ "$DRY" = 1 ] && cfg_args+=(--dry-run)
+[ -n "$SECRETS_FILE" ] && cfg_args+=(--secrets-file "$SECRETS_FILE")
+export NAI_BASE_URL NAI_API_KEY NAI_MODEL OC_FLAVOR
+WORKSHOP_OC_PASSWORD="${OC_PW:-}" CODE_SERVER_PASSWORD="${CS_PW:-}" "$here/configure-endpoint.sh" "${cfg_args[@]}"
 if [ "${#placeholders[@]}" -gt 0 ]; then
-  note "!! Placeholders written for: ${placeholders[*]}"
-  note "   Set the real values later with:  vm-seed/seed-vm.sh --secrets-file FILE   (or re-run with NAI_BASE_URL / NAI_API_KEY / NAI_MODEL in the environment)"
-  note "   or edit $ENVF (keep mode 0600), then: vm-seed/services.sh restart"
-  note "   If NAI_MODEL was a placeholder when topics were staged, re-run with --restage after setting it."
-fi
-snippet_begin="# >>> workshop endpoint (managed by vm-seed/seed-vm.sh) >>>"
-if [ -f "$HOME/.bashrc" ] && grep -qF "$snippet_begin" "$HOME/.bashrc"; then note "your .bashrc already loads the endpoint settings"
-elif [ "$DRY" = 1 ]; then note "[dry-run] would add a guarded block to ~/.bashrc (loads endpoint.env, adds ~/.local/bin to PATH)"
-else
-  # shellcheck disable=SC2016
-  { echo; echo "$snippet_begin"
-    echo '[ -f "$HOME/.config/workshop/endpoint.env" ] && { set -a; . "$HOME/.config/workshop/endpoint.env"; set +a; }'
-    echo 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac'
-    echo "# <<< workshop endpoint <<<"; } >> "$HOME/.bashrc"
-  note "added a guarded block to ~/.bashrc (terminals in OpenCode/code-server get NAI_* and PATH)"
+  note "   To fill them in without reseeding:  vm-seed/configure-endpoint.sh   (or: vm-seed/services.sh endpoint)"
+  note "   If NAI_MODEL was a placeholder when topics were staged, re-run the seed with --restage after setting it."
 fi
 
 # ---- 3. OpenCode + code-server -------------------------------------------------------------------------------------------------------------
@@ -271,7 +257,11 @@ host="$PUBLIC_HOST"; [ -n "$host" ] || host="$(hostname -I 2>/dev/null | awk '{p
 say "Done"
 echo "  OpenCode (web):   http://$host:$OC_PORT/"
 if [ "$OC_FLAVOR" = v2 ]; then
-  echo "    Sign-in:        user 'opencode' + the team password (OpenCode 2.x always asks for one)."
+  if [ "$OC_PW" = opencode ]; then
+    echo "    Sign-in:        user 'opencode', password 'opencode' (lab default; change with WORKSHOP_OC_PASSWORD or --oc-password)."
+  else
+    echo "    Sign-in:        user 'opencode' + the team password (custom; not printed). Show it: $here/services.sh password"
+  fi
   echo "    Show password:  $here/services.sh password"
   echo "    One-click link: $here/services.sh link"
 elif [ -n "$OC_PW" ]; then echo "    Sign-in:        HTTP Basic auth, user 'opencode'; password: $here/services.sh password"
