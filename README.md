@@ -8,7 +8,7 @@ All-day, hands-on workshop: **spec in, proof out**. Teams of four use **OpenCode
 Your team VM is **already set up** by the facilitator: all packages and tools, this repo, your working folder, and OpenCode with the lab inference endpoint and key. You do not clone, install, or configure anything.
 
 1. Log in to your **VDI desktop** and open a **web browser**.
-2. Open **OpenCode**: `http://<team-vm>:<port>/` (your facilitator tells you the VM name and port, for example the team VM `APP-GRP-01` on port `4096`). OpenCode 2.x asks for a **password** (user `opencode`): your facilitator gives it to you, or shows it with `vm-seed/services.sh password` on the VM.
+2. Open **OpenCode**: `http://<team-vm>:<port>/` (your facilitator tells you the VM name and port, for example the team VM `APP-GRP-01` on port `4096`). Sign in with user `opencode` and password `opencode` (the lab default), unless your facilitator gave you a different password.
 3. Work in your team folder (OpenCode is already opened in it, for example `grp01-day56`). Describe what you want; the agents and skills are already installed.
 4. **Optional, VS Code in the browser**, same VM: `http://<team-vm>:<port>/` (your facilitator gives the port, for example `8080`). Use it to browse the filesystem, read or edit files, and open a terminal. The **OpenCode extension** is pre-installed (instead of GitHub Copilot): press `Ctrl+Esc`, or use the OpenCode button at the top right of an editor, to open OpenCode in a terminal beside your code. It connects to the same OpenCode server with no setup. Edits show up in OpenCode and the other way round.
 
@@ -21,14 +21,19 @@ On each Linux team VM, as the lab user (a normal account; `sudo` without a passw
 ```bash
 curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh | bash
 ```
-It clones this repo to `~/ntnx-agentic-swe-workshop-2026`, installs pinned **OpenCode 2.4.5** and **code-server** with the OpenCode VS Code extension (checksum-verified, user-level), writes the endpoint settings (mode 0600, outside the repo), stages the team workspace, starts both web services and prints the two URLs. Safe to re-run.
+It clones this repo to `~/ntnx-agentic-swe-workshop-2026`, installs pinned **OpenCode 2.4.5** and **code-server** with the OpenCode VS Code extension (checksum-verified, user-level), writes the endpoint settings (mode 0600, outside the repo), stages the team workspace, starts both web services and prints the two URLs. Safe to re-run. OpenCode 2.x signs in as user `opencode` / password `opencode` (lab default) unless you set `WORKSHOP_OC_PASSWORD`. A re-run with no password flag keeps a password already on the VM.
 
-With your own settings (the key never goes into the URL; set it on the `bash` side of the pipe):
+**`NAI_BASE_URL`, `NAI_API_KEY` and `NAI_MODEL` are required for a working deploy.** Put them on the `bash` side of the pipe (the key never goes into the URL):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh \
   | NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> bash -s -- --team grp01 --topics 01 --oc-port 4096 --cs-port 8080
 ```
-Without the `NAI_*` values it writes placeholders and tells you how to fill them in. Options, the exact steps, ports, services, the sudo step and the login notes (OpenCode 2.x password, code-server without login): [`vm-seed/README.md`](vm-seed/README.md). Check a VM any time: `vm-seed/verify-vm.sh [--endpoint]`.
+To keep the key out of shell history, put the three `NAI_*=` lines in a mode-0600 file and add `--secrets-file /path/file`. Without the three values the seed still finishes, but it writes `CHANGE_ME_*` placeholders and warns loudly; OpenCode will not reach a real model until you set them. To point a reused VM at a new endpoint or rotate the key without reseeding:
+```bash
+NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> vm-seed/configure-endpoint.sh
+# same command: vm-seed/services.sh endpoint
+```
+On a terminal with no values, `configure-endpoint.sh` prompts (the API key is hidden), then rewrites `~/.config/workshop/endpoint.env` (mode 0600) and restarts OpenCode. Options, ports, services, the sudo step and the login notes: [`vm-seed/README.md`](vm-seed/README.md). Check a VM any time: `vm-seed/verify-vm.sh [--endpoint]`.
 
 `start.sh` (topic picker) is a facilitator/advanced tool: it re-stages a topic for a team on a VM that is already seeded (`./start.sh --help`). Seeding uses it for you.
 
@@ -48,7 +53,7 @@ WIP scaffolds have the folder structure, config and a `TODO` checklist, but **no
 ```
 README.md               this file
 bootstrap.sh            facilitator one-liner: clone + seed a team VM (calls vm-seed/seed-vm.sh)
-vm-seed/                VM seeding: seed-vm.sh, install-opencode.sh, install-code-server.sh, services.sh, verify-vm.sh
+vm-seed/                VM seeding: seed-vm.sh, configure-endpoint.sh, install-opencode.sh, install-code-server.sh, services.sh, verify-vm.sh
 start.sh                topic picker / stager (facilitator/advanced; seeding calls it)
 .env.example            placeholders for the inference endpoint (NAI_BASE_URL, NAI_API_KEY, NAI_MODEL); real values never go in the repo
 agents/                 lab agent pack v0.3.0: 6 agents (V2 + V1 compat), 17 lab-* skills, vendor/ reference copies, tools/, LICENSES/

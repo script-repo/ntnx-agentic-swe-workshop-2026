@@ -29,9 +29,9 @@ It is idempotent: re-running updates the clone (fast-forward only; a dirty check
 | `--default-topic N` | first topic | the folder OpenCode opens in |
 | `--oc-host/--oc-port` | `0.0.0.0` / `4096` | OpenCode web bind |
 | `--cs-host/--cs-port` | `0.0.0.0` / `8080` | code-server bind |
-| `NAI_BASE_URL` `NAI_API_KEY` `NAI_MODEL`, `--secrets-file` | placeholders | inference endpoint (see below) |
+| `NAI_BASE_URL` `NAI_API_KEY` `NAI_MODEL`, `--secrets-file` | **required** for a working deploy; placeholders if omitted | inference endpoint (see below) |
 | `--opencode-version V` / `--v1` | `2.4.5` | OpenCode version. 2.4.5 (V2) is the default; `--v1` selects 1.18.29 (`--v2` is accepted and does nothing) |
-| `--oc-password PW` / `WORKSHOP_OC_PASSWORD` | generated per VM | one fixed OpenCode web password for the team (min 8 chars, no spaces or quotes); kept in `service.env` |
+| `--oc-password PW` / `WORKSHOP_OC_PASSWORD` | lab default `opencode` | OpenCode web password (min 8 chars, no spaces or quotes); kept in `service.env`. A re-run with no flag keeps an existing password; it does not reset it to the default |
 | `--vscode-extension-archive F` / `--no-vscode-extension` | download / installed | offline `.vsix` for the OpenCode extension, or skip it and the Copilot-off settings |
 | `--code-server-password PW` | none (`--auth none`) | optional password for code-server |
 | `--service-mode` | `auto` | `systemd-user` if a user systemd bus exists, else `process`; or `systemd-system` (root/sudo), `process`, `none` |
@@ -43,7 +43,7 @@ It is idempotent: re-running updates the clone (fast-forward only; a dirty check
 
 ## What `seed-vm.sh` does (in order)
 1. Checks `git curl tar sha256sum python3>=3.10` and PyYAML (installs PyYAML with `pip --user`, or via `sudo -n` apt/dnf if that is possible).
-2. Writes `~/.config/workshop/endpoint.env` (`NAI_*`) and `service.env` (the OpenCode web password, `OPENCODE_PASSWORD`, and the optional code-server password), both mode 0600 in a 0700 folder, **outside the repo**. Merge order: flags/environment/secrets file, then values already in the file, then placeholders. Adds a guarded block to `~/.bashrc` so terminals (including the one in code-server) get `NAI_*` and `~/.local/bin`.
+2. Writes `~/.config/workshop/endpoint.env` (`NAI_*`) and `service.env` (the OpenCode web password, `OPENCODE_PASSWORD`, and the optional code-server password), both mode 0600 in a 0700 folder, **outside the repo**, by calling `configure-endpoint.sh --no-restart --allow-placeholders` (the same script you run later to rotate the key). Merge order: flags/environment/secrets file, then values already in the file, then placeholders. Adds a guarded block to `~/.bashrc` so terminals (including the one in code-server) get `NAI_*` and `~/.local/bin`.
 3. Installs pinned **OpenCode** (`install-opencode.sh`) and pinned **code-server** (`install-code-server.sh`), user-level, SHA-256 verified. `install-code-server.sh` also installs the official **OpenCode VS Code extension** and turns Copilot off (see "VS Code: OpenCode instead of Copilot").
 4. Scanners (trivy, semgrep, kubeconform, gitleaks, shellcheck, ruff + offline caches) only if allowed, see "Sudo".
 5. Writes the global OpenCode provider config (`~/.config/opencode/opencode.jsonc`, or `opencode.json` for 1.x, mode 600). It references `{env:NAI_BASE_URL}` / `{env:NAI_API_KEY}`; no key inside. An existing file that this script did not write is left alone.
@@ -61,9 +61,9 @@ Then run `vm-seed/verify-vm.sh` (add `--endpoint` to call `GET $NAI_BASE_URL/mod
 ### Logins: what is protected and what is not
 - **code-server has no login** (`--auth none`) by design: an isolated team lab network. Anyone who can reach the port gets files and a terminal. Do not expose it beyond the lab network.
 - **OpenCode 2.x cannot run without a password.** Researched against 2.4.5 and the docs (`opencode.ai/docs/cli/web`, `/docs/migrate-v1`): the server always requires HTTP Basic auth (user is always `opencode`); there is no flag, environment variable or config key to turn it off (`OPENCODE_PASSWORD=""` counts as "unset" and a random password is generated; the upstream feature request for a no-auth flag, anomalyco/opencode#43039, is still open). The static web page loads without it, every `/api` call needs it. This repo does not patch or bypass that.
-- So each VM gets **one password for the whole team**: random per VM by default, or set your own team password with `WORKSHOP_OC_PASSWORD` / `--oc-password` (the same value on every VM if you like). It lives only in `~/.config/workshop/service.env` (mode 0600) and OpenCode's own `service.json` (0600), never in the repo or the seed output.
+- So each VM gets **one password for the whole team**. The lab default, used on a fresh VM when you set no override, is **`opencode`** (8 characters, same as the username). It is a documented lab default, not a secret; the done banner prints it. Override it for a session or a whole class with `WORKSHOP_OC_PASSWORD` / `--oc-password` (min 8 chars, no spaces or quotes). A re-run of the seed or one-liner with no password flag **keeps** a password already in `service.env`; it does not reset it back to `opencode`. VMs seeded before this default (which used a generated password) therefore keep that generated password until you set `--oc-password opencode` (or another value) once. The password lives only in `~/.config/workshop/service.env` (mode 0600) and OpenCode's own `service.json` (0600), never in the repo.
   - Show it: `vm-seed/services.sh password`
-  - One-click sign-in URL for the browser: `vm-seed/services.sh link` (it carries the password in an `auth_token` query parameter that the 2.4.5 web UI reads; treat the URL as a secret). Not tried in a real browser by the author of this repo; if it does not sign you in, type the password instead.
+  - One-click sign-in URL for the browser: `vm-seed/services.sh link` (it carries the password in an `auth_token` query parameter that the 2.4.5 web UI reads; treat a custom-password URL as a secret). Not tried in a real browser by the author of this repo; if it does not sign you in, type the password instead.
   - The browser remembers the sign-in. Changing the password signs everyone out.
 - The provider config (`NAI_*`) is read by the **server**, so the web UI, terminals and the VS Code extension all use the lab model as soon as someone has signed in; there is nothing to configure in the UI.
 - Stopping: `vm-seed/services.sh stop|restart` also stops any other `opencode serve` process of that user (for example a background service some client started on its own), so there is never a duplicate server. `services.sh status` prints `OpenCode servers: N` and fails if N > 1.
@@ -77,16 +77,28 @@ Then run `vm-seed/verify-vm.sh` (add `--endpoint` to call `GET $NAI_BASE_URL/mod
 Everything above runs as the normal user. Only the scanners need root: `agents/tools/install-vm-tools.sh` (system-wide under `/usr/local/bin` and `/opt/lab-tools`). With `--vm-tools auto` (default) the seed runs it only if you are root or `sudo -n` works without a password; otherwise it skips and prints the command for an admin (`sudo agents/tools/install-vm-tools.sh`). `--vm-tools yes` fails if it cannot run; `--vm-tools no` skips. Without scanners the agents report scan steps as SKIPPED; the workshop still runs. Missing base tools (`git curl tar python3`) are installed by `bootstrap.sh` with apt/dnf only when root or `sudo -n` is available; otherwise it prints what to ask an admin to install.
 
 ## Inference endpoint settings
-Real values only ever live in `~/.config/workshop/endpoint.env`. If the three values are not supplied, placeholders (`CHANGE_ME_*`) are written, the seed says so, and `verify-vm.sh` reports `NOT READY`. To fix: re-run the one-liner with the values (or `--secrets-file`), or edit `endpoint.env` (keep mode 0600) and run `services.sh restart`; add `--restage` if topics were staged with a placeholder model name.
+`NAI_BASE_URL`, `NAI_API_KEY` and `NAI_MODEL` are **required for a working deploy**. The primary way to set them is on the one-liner (`NAI_*=` on the `bash` side of the pipe, never in the URL) or with `--secrets-file`. Real values only ever live in `~/.config/workshop/endpoint.env` (mode 0600). If the three values are not supplied, the seed still finishes but writes `CHANGE_ME_*` placeholders, warns loudly, and `verify-vm.sh` reports `NOT READY`.
+
+To point a reused VM at a new endpoint or rotate the key **without reseeding**, run the same writer the seed uses:
+
+```bash
+NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> vm-seed/configure-endpoint.sh
+# alias: vm-seed/services.sh endpoint
+# or:    vm-seed/configure-endpoint.sh --secrets-file /path/file
+# or run it on a terminal with no values: it prompts (the API key is hidden)
+```
+
+It rewrites `endpoint.env` and `service.env` (mode 0600; an existing OpenCode password is kept unless you also pass `--oc-password` / `WORKSHOP_OC_PASSWORD`) and restarts OpenCode. Add `--restage` on a later `seed-vm.sh` run if topics were staged with a placeholder model name. `configure-endpoint.sh --no-restart` writes the files only (the seed uses that, because it starts the services itself in step 7).
 
 ## Files
 | File | What |
 |---|---|
 | `seed-vm.sh` | the seeding script above |
+| `configure-endpoint.sh` | set or rotate `NAI_BASE_URL` / `NAI_API_KEY` / `NAI_MODEL` (and optionally the OpenCode password) without reseeding; restarts OpenCode |
 | `verify-vm.sh` | read-only readiness check |
 | `install-opencode.sh` | pinned, checksum-verified, idempotent OpenCode install (`~/.opencode/bin`, symlink in `~/.local/bin`) |
 | `install-code-server.sh` | pinned, checksum-verified, idempotent code-server install (`~/.local/lib/code-server`, symlink in `~/.local/bin`), the OpenCode extension and the Copilot-off settings |
-| `services.sh`, `run-opencode.sh`, `run-code-server.sh` | service management (`install|start|stop|restart|status|password|link`) and launchers |
+| `services.sh`, `run-opencode.sh`, `run-code-server.sh` | service management (`install|start|stop|restart|status|password|link|endpoint`) and launchers |
 
 ## OpenCode: version, source, checksums
 Upstream repo: `github.com/anomalyco/opencode` (formerly `sst/opencode`; GitHub redirects). Asset names for Linux: `opencode-linux-{x64,arm64}[-baseline][-musl].tar.gz` (the tarball holds one file, `opencode`). The official installer (`curl -fsSL https://opencode.ai/install | bash`) puts the binary in `~/.opencode/bin` and uses exactly these assets, but it only installs 1.x and does no checksum verification, so this repo downloads the asset itself and verifies a pinned SHA-256.

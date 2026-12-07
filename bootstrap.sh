@@ -8,8 +8,9 @@
 # With endpoint settings (set the variables on the bash side of the pipe; they are never echoed or put in the URL):
 #   curl -fsSL <url> | NAI_BASE_URL=https://host/api/v1 NAI_API_KEY=... NAI_MODEL=... bash
 #   (to keep the key out of shell history, put KEY=VALUE lines in a file and pass:  bash -s -- --secrets-file /path/file)
-# OpenCode 2.x (the default, pinned 2.4.5) always asks for a web password (user "opencode"; it has no no-auth mode). A random one is
-# generated per VM; to use one team password instead add  WORKSHOP_OC_PASSWORD=...  next to the NAI_* variables. Show it with vm-seed/services.sh password.
+# OpenCode 2.x (the default, pinned 2.4.5) always asks for a web password (user "opencode"; it has no no-auth mode). The lab default
+# password is `opencode`. Override it with WORKSHOP_OC_PASSWORD=... next to the NAI_* variables. A re-run with no flag keeps a password already on the VM.
+# Show it with vm-seed/services.sh password. To rotate the inference endpoint later without reseeding: vm-seed/configure-endpoint.sh (or: vm-seed/services.sh endpoint).
 # Bootstrap-only options (before the seed options):
 #   --dir DIR        install directory (default ~/ntnx-agentic-swe-workshop-2026, or $WORKSHOP_REPO_DIR)
 #   --ref REF        branch or tag to use (default main)
