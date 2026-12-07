@@ -10,10 +10,10 @@ curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-worksh
 Options go after `bash -s --`; endpoint settings go in the environment on the `bash` side (never in the URL, never echoed):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh \
-  | NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> \
+  | NAI_BASE_URL=https://<nai-host>/enterpriseai/gateway/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> \
     bash -s -- --team grp02 --topics 01 --oc-port 4096 --cs-port 8080
 ```
-To keep the key out of shell history, put `NAI_BASE_URL=...`, `NAI_API_KEY=...`, `NAI_MODEL=...` lines in a file (mode 0600) and add `--secrets-file /path/file`. Add `--dry-run` to preview everything without changing anything (it clones to a temporary folder).
+`NAI_MODEL` is the unified endpoint name. Add `NAI_INSECURE_TLS=1` on that same `bash` side when the gateway certificate is self-signed or does not match the host. To keep the key out of shell history, put the `NAI_*=` lines in a file (mode 0600) and add `--secrets-file /path/file`. Add `--dry-run` to preview everything without changing anything (it clones to a temporary folder).
 
 It is idempotent: re-running updates the clone (fast-forward only; a dirty checkout is left alone), keeps existing settings, never overwrites staged work, and restarts the services only when their settings changed.
 
@@ -38,6 +38,9 @@ It is idempotent: re-running updates the clone (fast-forward only; a dirty check
 | `NAI_CLAUDE_MODEL` | `NAI_MODEL` | name of the **Messages**-type unified endpoint Claude Code calls |
 | `NAI_ANTHROPIC_BASE_URL` | `https://<host of NAI_BASE_URL>/enterpriseai/gateway` | gateway root for Claude Code (it adds `/v1/messages`) |
 | `NAI_CLAUDE_API_KEY` | `NAI_API_KEY` | Bearer token for Claude Code |
+| `NAI_INSECURE_TLS=1` / `--insecure-tls` | off | gateway certificate is self-signed or the name does not match; sets `NODE_TLS_REJECT_UNAUTHORIZED=0` for OpenCode and Claude Code |
+| `NAI_MAX_OUTPUT_TOKENS` | `8192` | Claude Code output cap. The default 128000-token request does not fit a 131072-token model |
+| `NAI_CONTEXT_TOKENS` | `131072` | context window Claude Code assumes for the endpoint name |
 | `--code-server-password PW` | none (`--auth none`) | optional password for code-server |
 | `--service-mode` | `auto` | `systemd-user` if a user systemd bus exists, else `process`; or `systemd-system` (root/sudo), `process`, `none` |
 | `--vm-tools auto|yes|no` | `auto` | scanners, see "Sudo" below |
@@ -52,7 +55,7 @@ It is idempotent: re-running updates the clone (fast-forward only; a dirty check
 3. Installs pinned **OpenCode** (`install-opencode.sh`), pinned **code-server** (`install-code-server.sh`) and pinned **Claude Code** (`install-claude.sh`: CLI plus VS Code extension), user-level, SHA-256 verified. `install-code-server.sh` also installs the official **OpenCode VS Code extension** and turns Copilot off (see "VS Code: OpenCode instead of Copilot").
 4. Scanners (trivy, semgrep, kubeconform, gitleaks, shellcheck, ruff + offline caches) only if allowed, see "Sudo".
 5. Writes the global OpenCode provider config (`~/.config/opencode/opencode.jsonc`, or `opencode.json` for 1.x, mode 600). It references `{env:NAI_BASE_URL}` / `{env:NAI_API_KEY}`; no key inside. An existing file that this script did not write is left alone.
-6. Stages the topic workspaces under `~/workshop/<team>-<slug>` with `start.sh` (non-interactive): fresh git repo, agent pack, personalized for the team and model. Never overwrites.
+6. Stages the topic workspaces under `~/workshop/<team>-<slug>` with `start.sh` (non-interactive): fresh git repo, agent pack, personalized for the team and model. Also mirrors that pack into `.claude/agents` and `.claude/skills` so Claude Code loads the same agents and skills. Never overwrites.
 7. Records `~/.config/workshop/seed.conf` (no secrets), installs and starts the two services, prints the URLs.
 
 Then run `vm-seed/verify-vm.sh` (add `--endpoint` to call `GET $NAI_BASE_URL/models` once). It checks settings and file modes, versions, services (and that exactly one OpenCode server runs), ports, OpenCode health (2.x: `GET /api/info` answers 401 without the password and reports the pinned version with it; 1.x: `/global/health`), code-server `/healthz`, that the running OpenCode server loaded the `nai` provider, the VS Code extension and Copilot-off settings, and the staged workspaces. It prints `RESULT: READY` or `NOT READY`; scanner gaps are warnings.
@@ -81,17 +84,22 @@ Then run `vm-seed/verify-vm.sh` (add `--endpoint` to call `GET $NAI_BASE_URL/mod
 ## Claude Code (CLI + VS Code extension)
 **What is installed** (`install-claude.sh`, user-level, no sudo, no Node.js, no Anthropic login):
 - The **Claude Code CLI 2.1.337** (`~/.local/lib/claude-code/2.1.337/claude`, symlink `~/.local/bin/claude`). Source: Anthropic's release host `downloads.claude.ai/claude-code-releases/2.1.337/<platform>/claude`, the same place Anthropic's official installer downloads from. The SHA-256 is pinned per platform (linux x64/arm64, glibc and musl) from Anthropic's `manifest.json` for that version (linux-x64 `e102f575...e282`, re-verified by downloading it). The official guide needs 2.1.285 or later. Auto-update is off, so the version stays pinned.
-- The **Claude Code VS Code extension** `Anthropic.claude-code` 2.1.337 from Open VSX (platform build `linux-x64` or `linux-arm64`, pinned SHA-256 `313c482e...8dc3` / `4683d767...4f7a`, equal to what Open VSX serves), installed into code-server. It bundles its own copy of Claude Code and uses the same `~/.claude/settings.json`, so the panel and the terminal share one configuration. The seed also sets `claudeCode.disableLoginPrompt` so the panel never asks for an Anthropic sign-in.
+- The **Claude Code VS Code extension** `Anthropic.claude-code` 2.1.337 from Open VSX (platform build `linux-x64` or `linux-arm64`, pinned SHA-256 `313c482e...8dc3` / `4683d767...4f7a`, equal to what Open VSX serves), installed into code-server. It bundles its own copy of Claude Code and uses the same `~/.claude/settings.json`, so the panel and the terminal share one configuration. The seed also sets `claudeCode.disableLoginPrompt` so the panel never asks for an Anthropic sign-in, and `claudeCode.useTerminal` so the editor button opens `claude` in a terminal (the webview tab stays blank in this code-server build).
 
 **How it reaches the lab model: natively, no translator.** Per the official Nutanix guide, [Configure Claude Code to use Nutanix Agent Gateway](https://www.nutanix.dev/2026/11/05/configure-anthropic-claude-code-to-use-nutanix-agent-gateway/), the NAI 2.8 Agent Gateway serves the Anthropic Messages API itself. Claude Code posts to `<gateway>/v1/messages` with `Authorization: Bearer <key>`. `configure-endpoint.sh` writes `~/.claude/settings.json` (mode 0600) in the guide's shape and `~/.claude.json` (`hasCompletedOnboarding`, so no first-run wizard):
 ```json
 { "env": { "ANTHROPIC_BASE_URL": "https://<NAI host>/enterpriseai/gateway", "ANTHROPIC_AUTH_TOKEN": "<key>",
-           "DISABLE_TELEMETRY": "1", "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1" },
+           "DISABLE_TELEMETRY": "1", "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+           "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "8192", "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "131072" },
+  "model": "<endpoint name>",
+  "modelPicker": { "replaceBuiltInOptions": true, "options": [ { "model": "<endpoint name>", "label": "<endpoint name>" } ] },
   "modelOverrides": { "claude-opus-5-5": "<endpoint name>", "claude-sonnet-5-5": "<endpoint name>", "claude-haiku-5-5": "<endpoint name>" },
   "skipWebFetchPreflight": true }
 ```
 - **Gateway URL**: `NAI_ANTHROPIC_BASE_URL` if set, else derived from `NAI_BASE_URL` as `<scheme>://<host>/enterpriseai/gateway` (a trailing `/v1` or `/v1/messages` is stripped). The derivation assumes the chat and Messages endpoints are on the same NAI host; set `NAI_ANTHROPIC_BASE_URL` if not.
-- **Model**: Claude Code sends the Claude model ID; `modelOverrides` rewrites it to the unified endpoint's **Endpoint Name**. That name is `NAI_CLAUDE_MODEL`, default `NAI_MODEL`. A Messages-type endpoint is normally a *different* endpoint from the chat endpoint OpenCode uses, so you will usually set `NAI_CLAUDE_MODEL`. Optional per-tier names: `NAI_CLAUDE_OPUS_MODEL`, `NAI_CLAUDE_SONNET_MODEL`, `NAI_CLAUDE_HAIKU_MODEL`. The three IDs above are the ones Claude Code 2.1.337 uses by default; if a future version or a user picks another ID the gateway will not know it, so add that ID to `modelOverrides`.
+- **Model**: the selected model and the `/model` picker are the unified endpoint name (`NAI_CLAUDE_MODEL`, default `NAI_MODEL`), so the status line shows that name. `modelOverrides` still rewrite the built-in Claude ids onto it. Set `NAI_CLAUDE_MODEL` only when the Messages endpoint name differs from the chat endpoint name. Optional per-tier names: `NAI_CLAUDE_OPUS_MODEL`, `NAI_CLAUDE_SONNET_MODEL`, `NAI_CLAUDE_HAIKU_MODEL`. The three IDs above are the ones Claude Code 2.1.337 uses by default; if a future version or a user picks another ID the gateway will not know it, so add that ID to `modelOverrides`. The API key is checked against this endpoint name. Sending the backing model id returns 401.
+- **Output size**: `CLAUDE_CODE_MAX_OUTPUT_TOKENS` defaults to 8192 (`NAI_MAX_OUTPUT_TOKENS`) and `CLAUDE_CODE_MAX_CONTEXT_TOKENS` defaults to 131072 (`NAI_CONTEXT_TOKENS`). Claude Code's own default asks for about 128000 output tokens, which a 131072-token model rejects once the prompt is counted.
+- **Certificate**: `NAI_INSECURE_TLS=1` or `--insecure-tls` writes `NODE_TLS_REJECT_UNAUTHORIZED=0` into `endpoint.env` (OpenCode's server and code-server source that file) and into Claude Code's `env`. Leave it unset when the VM trusts the certificate. A later run keeps a stored `1` unless you set `NAI_INSECURE_TLS=0`.
 - **Fenced network**: the settings also carry `skipWebFetchPreflight` (from the guide) so the WebFetch tool does not check api.anthropic.com, and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`; some Claude Code features may still need network access of their own.
 - **Token**: `NAI_CLAUDE_API_KEY`, default `NAI_API_KEY` (the guide uses an NAI API client key; the gateway ignores `x-api-key`, so `ANTHROPIC_API_KEY` is removed from the settings).
 - Rotate any of these without reseeding: `vm-seed/configure-endpoint.sh` (alias `services.sh endpoint`; also `--claude-base-url`, `--claude-model`, `--claude-api-key`, `--claude-reset` to drop the stored overrides, `--no-claude`). Claude Code reads its settings at launch, so a running session must be restarted.
@@ -115,7 +123,7 @@ Everything above runs as the normal user. Only the scanners need root: `agents/t
 To point a reused VM at a new endpoint or rotate the key **without reseeding**, run the same writer the seed uses:
 
 ```bash
-NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> vm-seed/configure-endpoint.sh
+NAI_BASE_URL=https://<nai-host>/enterpriseai/gateway/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> vm-seed/configure-endpoint.sh
 # alias: vm-seed/services.sh endpoint
 # or:    vm-seed/configure-endpoint.sh --secrets-file /path/file
 # or run it on a terminal with no values: it prompts (the API key is hidden)

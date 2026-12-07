@@ -5,9 +5,9 @@ description: How the Day 56 app calls the private Nutanix Enterprise AI endpoint
 # Calling the private inference endpoint
 
 The endpoint is OpenAI-compatible. Configuration comes only from the environment:
-- `NAI_BASE_URL` - for example `https://<NAI_ENDPOINT_HOST>/api/v1` [FACILITATOR SETUP]
+- `NAI_BASE_URL` - OpenAI-compatible base, with no `/chat/completions` suffix. On the NAI Agent Gateway that is `https://<NAI host>/enterpriseai/gateway/v1` [FACILITATOR SETUP]
 - `NAI_API_KEY` - bearer token. Never print it, log it, or commit it.
-- `NAI_MODEL` - the model name served by the endpoint.
+- `NAI_MODEL` - the unified endpoint name the key is bound to. Not the backing model id.
 - `MOCK_LLM=1` - do not call the network; use a deterministic keyword classifier and the letter template.
 
 ## Minimal client (httpx)

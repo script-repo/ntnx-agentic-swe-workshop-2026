@@ -6,12 +6,12 @@
 # With options (everything after `--` goes to vm-seed/seed-vm.sh; try --help there):
 #   curl -fsSL <url> | bash -s -- --team grp02 --topics 01 --oc-port 4096 --cs-port 8080
 # With endpoint settings (set the variables on the bash side of the pipe; they are never echoed or put in the URL):
-#   curl -fsSL <url> | NAI_BASE_URL=https://host/api/v1 NAI_API_KEY=... NAI_MODEL=... bash
+#   curl -fsSL <url> | NAI_BASE_URL=https://host/enterpriseai/gateway/v1 NAI_API_KEY=... NAI_MODEL=... bash
 #   (to keep the key out of shell history, put KEY=VALUE lines in a file and pass:  bash -s -- --secrets-file /path/file)
 # OpenCode 2.x (the default, pinned 2.4.5) always asks for a web password (user "opencode"; it has no no-auth mode). The lab default
 # password is `opencode`. Override it with WORKSHOP_OC_PASSWORD=... next to the NAI_* variables. A re-run with no flag keeps a password already on the VM.
 # Show it with vm-seed/services.sh password. To rotate the inference endpoint later without reseeding: vm-seed/configure-endpoint.sh (or: vm-seed/services.sh endpoint).
-# Claude Code (pinned CLI + VS Code extension) is installed too and talks natively to the NAI Agent Gateway's Messages API: set NAI_CLAUDE_MODEL (a Messages-type unified endpoint name; default NAI_MODEL), optionally NAI_ANTHROPIC_BASE_URL and NAI_CLAUDE_API_KEY; skip it with --no-claude. See vm-seed/README.md.
+# Claude Code (pinned CLI + VS Code extension) is installed too and talks natively to the NAI Agent Gateway's Messages API: set NAI_CLAUDE_MODEL (a Messages-type unified endpoint name; default NAI_MODEL), optionally NAI_ANTHROPIC_BASE_URL and NAI_CLAUDE_API_KEY. Add NAI_INSECURE_TLS=1 when the gateway certificate is not trusted. Skip Claude Code with --no-claude. See vm-seed/README.md.
 # Bootstrap-only options (before the seed options):
 #   --dir DIR        install directory (default ~/ntnx-agentic-swe-workshop-2026, or $WORKSHOP_REPO_DIR)
 #   --ref REF        branch or tag to use (default main)

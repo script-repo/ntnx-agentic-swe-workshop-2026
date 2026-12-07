@@ -30,6 +30,13 @@
 #   bearer token   --claude-api-key KEY / env NAI_CLAUDE_API_KEY; default: NAI_API_KEY
 #   --claude-reset forget stored NAI_ANTHROPIC_BASE_URL / NAI_CLAUDE_* overrides (back to the defaults)
 #   --no-claude    leave the Claude Code settings alone
+#   --insecure-tls / NAI_INSECURE_TLS=1   the gateway certificate is self-signed or the name does not
+#                  match the host. Writes NODE_TLS_REJECT_UNAUTHORIZED=0 into endpoint.env (OpenCode) and
+#                  into ~/.claude/settings.json. Omit it when the VM already trusts the certificate.
+#   NAI_MAX_OUTPUT_TOKENS (default 8192) and NAI_CONTEXT_TOKENS (default 131072) cap Claude Code so a
+#                  request does not ask for more output than the lab model's context window.
+#   The Claude picker is set to the unified endpoint name (NAI_CLAUDE_MODEL, else NAI_MODEL) so the
+#   status line shows that name. modelOverrides still map the built-in Claude ids onto it.
 #
 # Other options: --dry-run   --no-restart   --no-bashrc
 #                --allow-placeholders   (seed-vm.sh passes this; do not use it for a live rotate)
@@ -46,7 +53,7 @@ CLAUDE_CODE="${CLAUDE_CODE_ENV:-${CLAUDE_CODE:-1}}"
 
 URL_IN=""; KEY_IN=""; MODEL_IN=""; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"
 SECRETS_FILE=""; DRY=0; RESTART=1; BASHRC=1; PLACEHOLDERS=0
-CL_URL_IN=""; CL_MODEL_IN=""; CL_KEY_IN=""; CL_RESET=0
+CL_URL_IN=""; CL_MODEL_IN=""; CL_KEY_IN=""; CL_RESET=0; INSECURE_IN=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --base-url|--url) URL_IN="${2:?}"; shift 2 ;;
@@ -57,13 +64,14 @@ while [ $# -gt 0 ]; do
     --claude-model) CL_MODEL_IN="${2:?}"; shift 2 ;;
     --claude-api-key) CL_KEY_IN="${2:?}"; shift 2 ;;
     --claude-reset) CL_RESET=1; shift ;;
+    --insecure-tls) INSECURE_IN=1; shift ;;
     --no-claude) CLAUDE_CODE=0; shift ;;
     --secrets-file) SECRETS_FILE="${2:?}"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --no-restart) RESTART=0; shift ;;
     --no-bashrc) BASHRC=0; shift ;;
     --allow-placeholders) PLACEHOLDERS=1; shift ;;
-    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -97,7 +105,7 @@ pick_val() {
   printf '%s' "$v"
 }
 
-NAI_BASE_URL="$(pick_val "$URL_IN" NAI_BASE_URL https://CHANGE_ME_ENDPOINT_HOST/api/v1)"
+NAI_BASE_URL="$(pick_val "$URL_IN" NAI_BASE_URL https://CHANGE_ME_ENDPOINT_HOST/enterpriseai/gateway/v1)"
 NAI_API_KEY="$(pick_val "$KEY_IN" NAI_API_KEY CHANGE_ME_API_KEY)"
 NAI_MODEL="$(pick_val "$MODEL_IN" NAI_MODEL CHANGE_ME_MODEL)"
 placeholders=()
@@ -133,6 +141,12 @@ if [ -n "$NAI_ANTHROPIC_BASE_URL" ]; then CL_ROOT="$(gateway_root "$NAI_ANTHROPI
 else CL_ROOT="$(gateway_root "$NAI_BASE_URL" derive)"; CL_ROOT_SRC="derived from NAI_BASE_URL"; fi
 CL_MODEL="${NAI_CLAUDE_MODEL:-$NAI_MODEL}"
 CL_KEY="${NAI_CLAUDE_API_KEY:-$NAI_API_KEY}"; if [ -n "$NAI_CLAUDE_API_KEY" ]; then CL_KEY_SRC=NAI_CLAUDE_API_KEY; else CL_KEY_SRC=NAI_API_KEY; fi
+NAI_INSECURE_TLS="$(opt_val "$INSECURE_IN" NAI_INSECURE_TLS)"
+case "$NAI_INSECURE_TLS" in 1|true|yes|TRUE|YES) NAI_INSECURE_TLS=1 ;; *) NAI_INSECURE_TLS=0 ;; esac
+NAI_MAX_OUTPUT_TOKENS="$(opt_val "" NAI_MAX_OUTPUT_TOKENS)"; NAI_MAX_OUTPUT_TOKENS="${NAI_MAX_OUTPUT_TOKENS:-8192}"
+NAI_CONTEXT_TOKENS="$(opt_val "" NAI_CONTEXT_TOKENS)"; NAI_CONTEXT_TOKENS="${NAI_CONTEXT_TOKENS:-131072}"
+case "$NAI_MAX_OUTPUT_TOKENS" in ''|*[!0-9]*) echo "NAI_MAX_OUTPUT_TOKENS must be a positive integer." >&2; exit 2 ;; esac
+case "$NAI_CONTEXT_TOKENS" in ''|*[!0-9]*) echo "NAI_CONTEXT_TOKENS must be a positive integer." >&2; exit 2 ;; esac
 
 # Password: explicit override > existing service.env > lab default for 2.x > empty (1.x)
 OC_PW="$OC_PW_IN"
@@ -161,6 +175,9 @@ else
     for k in NAI_ANTHROPIC_BASE_URL NAI_CLAUDE_MODEL NAI_CLAUDE_API_KEY NAI_CLAUDE_OPUS_MODEL NAI_CLAUDE_SONNET_MODEL NAI_CLAUDE_HAIKU_MODEL; do
       [ -z "${!k}" ] || printf "%s='%s'\n" "$k" "${!k}"
     done
+    # OpenCode's server and code-server terminals source this file. The TLS bypass has to be here, not only in the shell that ran the seed.
+    if [ "$NAI_INSECURE_TLS" = 1 ]; then printf "NAI_INSECURE_TLS='1'\nNODE_TLS_REJECT_UNAUTHORIZED='0'\n"; fi
+    printf "NAI_MAX_OUTPUT_TOKENS='%s'\nNAI_CONTEXT_TOKENS='%s'\n" "$NAI_MAX_OUTPUT_TOKENS" "$NAI_CONTEXT_TOKENS"
   } | write_secret "$ENVF"
   if [ "$OC_FLAVOR" = v2 ]; then
     write_secret "$SVCF" <<EOF
@@ -180,11 +197,12 @@ fi
 if [ "$CLAUDE_CODE" = 0 ]; then
   say "Claude Code settings left alone (--no-claude / seeded without Claude Code)"
 else
-  say "Claude Code -> $CL_ROOT ($CL_ROOT_SRC), endpoint name '$CL_MODEL', bearer token from $CL_KEY_SRC (hidden)"
+  say "Claude Code -> $CL_ROOT ($CL_ROOT_SRC), endpoint name '$CL_MODEL', output cap $NAI_MAX_OUTPUT_TOKENS, insecure TLS $([ "$NAI_INSECURE_TLS" = 1 ] && echo on || echo off), bearer token from $CL_KEY_SRC (hidden)"
   case "$CL_ROOT $CL_MODEL" in *CHANGE_ME*) say "!! Claude Code settings contain placeholders until NAI_BASE_URL/NAI_MODEL are set" ;; esac
   if [ "$DRY" = 1 ]; then say "[dry-run] would write ~/.claude/settings.json and ~/.claude.json (0600)"
   else
     CC_ROOT="$CL_ROOT" CC_KEY="$CL_KEY" CC_MODEL="$CL_MODEL" CC_OPUS="${NAI_CLAUDE_OPUS_MODEL:-$CL_MODEL}" CC_SONNET="${NAI_CLAUDE_SONNET_MODEL:-$CL_MODEL}" CC_HAIKU="${NAI_CLAUDE_HAIKU_MODEL:-$CL_MODEL}" \
+    CC_INSECURE="$NAI_INSECURE_TLS" CC_MAX_OUT="$NAI_MAX_OUTPUT_TOKENS" CC_MAX_CTX="$NAI_CONTEXT_TOKENS" OC_MODEL="$NAI_MODEL" \
     python3 - <<'PY'
 import json, os, sys
 home = os.path.expanduser("~")
@@ -218,16 +236,49 @@ env.update({
     "DISABLE_TELEMETRY": "1",
     "DISABLE_AUTOUPDATER": "1",                           # the version is pinned by vm-seed/install-claude.sh
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    # Claude Code asks for ~128000 output tokens by default. A 131072-token lab model rejects that once the prompt is counted.
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": os.environ["CC_MAX_OUT"],
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": os.environ["CC_MAX_CTX"],
 })
+if os.environ.get("CC_INSECURE") == "1":
+    env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"             # self-signed or name-mismatched lab gateway certificate
+else:
+    env.pop("NODE_TLS_REJECT_UNAUTHORIZED", None)
 env.pop("ANTHROPIC_API_KEY", None)                        # x-api-key would be ignored by the gateway and can shadow the token
 d["skipWebFetchPreflight"] = True                         # from the guide: stops the WebFetch tool checking api.anthropic.com on a fenced lab network
+model = os.environ["CC_MODEL"]
 mo = d.setdefault("modelOverrides", {})
 mo.update({
     "claude-opus-5-5": os.environ["CC_OPUS"],             # Claude model ID -> NAI unified endpoint name (task type: Messages)
     "claude-sonnet-5-5": os.environ["CC_SONNET"],
     "claude-haiku-5-5": os.environ["CC_HAIKU"],
 })
+# Show the unified endpoint name in the header and /model picker. Built-in Opus/Sonnet/Haiku rows stay mapped by modelOverrides.
+if "CHANGE_ME" not in model:
+    d["model"] = model
+    d["modelPicker"] = {
+        "replaceBuiltInOptions": True,
+        "options": [{
+            "model": model,
+            "label": model,
+            "description": "NAI unified endpoint",
+        }],
+    }
 save(sp, d)
+
+# OpenCode sends modelID from the global provider file, not the live NAI_MODEL env var. Keep that field on the chat endpoint name.
+import re
+oc = os.path.join(home, ".config", "opencode", "opencode.jsonc")
+oc_model = os.environ["OC_MODEL"]
+if "CHANGE_ME" not in oc_model and os.path.isfile(oc):
+    raw = open(oc).read()
+    new, n = re.subn(r'("modelID"\s*:\s*")[^"]*"', lambda m: m.group(1) + oc_model + '"', raw)
+    if n and new != raw:
+        fd = os.open(oc + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(new)
+        os.replace(oc + ".tmp", oc)
+        print("updated modelID in " + oc)
 
 # ~/.claude.json: mark onboarding done so no first-run wizard / login screen appears
 cp = os.path.join(home, ".claude.json")

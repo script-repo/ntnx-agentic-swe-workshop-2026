@@ -140,6 +140,7 @@ want = {
     "claudeCode.disableLoginPrompt": True,    # the lab uses the NAI gateway token from ~/.claude/settings.json, not an Anthropic sign-in
     "claudeCode.hideOnboarding": True,
     "claudeCode.promptSuggestions": False,    # the extension documents this as unavailable with third-party providers
+    "claudeCode.useTerminal": True,           # the editor button opens `claude` in a terminal; the webview tab stays blank in code-server
 }
 cur = {}
 if os.path.exists(path):

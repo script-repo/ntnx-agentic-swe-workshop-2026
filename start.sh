@@ -7,7 +7,7 @@
 #
 # Options (all optional; anything missing is asked interactively):
 #   --topic N|slug    e.g. 1, 01, day56, archive        --team grp01..grp04
-#   --org ORG         GitHub org/user for your team repo  --model NAME   model name served by the private endpoint
+#   --org ORG         GitHub org/user for your team repo  --model NAME   unified endpoint name (the key is bound to it)
 #   --dest-root DIR   where to stage (default ~/workshop)  --metallb-pool NAME   --seed-tag TAG
 #   --format auto|v1|v2   OpenCode config format (auto = follow `opencode --version`; default auto)
 #   --yes             answer yes to the WIP confirmation (non-interactive use)
@@ -109,7 +109,7 @@ fi
 if [ -z "$MODEL" ]; then
   if [ "$INTERACTIVE" = 1 ]; then MODEL="$(ask 'Model name on the private endpoint (ask your facilitator)' '')"; fi
   if [ -z "$MODEL" ] && [ "$DRY" = 1 ]; then MODEL="example-model"; fi
-  [ -n "$MODEL" ] || { echo "Need --model (model name served by the private endpoint)." >&2; exit 2; }
+  [ -n "$MODEL" ] || { echo "Need --model (the unified endpoint name the API key is bound to)." >&2; exit 2; }
 fi
 ORG_LC="$(printf '%s' "$ORG" | tr '[:upper:]' '[:lower:]')"
 
@@ -162,6 +162,11 @@ fi
 if [ "$use_v1" = 1 ] && [ -x "$work/scripts/use-opencode-v1.sh" ]; then
   echo "OpenCode ${oc_major:-1}.x detected: switching the staged folder to the V1 config format."
   "$work/scripts/use-opencode-v1.sh" >/dev/null
+fi
+# Claude Code reads .claude/agents and .claude/skills, not .opencode/. Mirror the pack so both harnesses start with the same agents and skills.
+if [ -f "$repo/agents/tools/link-claude-harness.sh" ]; then
+  if [ "$DRY" = 1 ]; then echo "Would mirror .opencode agents and skills into .claude/ for Claude Code."
+  else bash "$repo/agents/tools/link-claude-harness.sh" "$work"; fi
 fi
 {
   echo "topic=$topic_name"; echo "team=$TEAM_SEL"; echo "pack=$pack_ver"; echo "format=$([ "$use_v1" = 1 ] && echo v1 || echo v2)"

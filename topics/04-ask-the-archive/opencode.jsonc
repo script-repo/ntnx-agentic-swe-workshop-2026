@@ -13,7 +13,7 @@
       "env": ["NAI_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        // [FACILITATOR SETUP] NAI_BASE_URL is exported on the VM, e.g. https://<NAI_ENDPOINT_HOST>/api/v1
+        // [FACILITATOR SETUP] NAI_BASE_URL is exported on the VM, e.g. https://<NAI host>/enterpriseai/gateway/v1
         "baseURL": "{env:NAI_BASE_URL}"
       },
       "models": {

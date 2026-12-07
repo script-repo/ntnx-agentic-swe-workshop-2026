@@ -96,7 +96,8 @@ if [ "$TEST_ENDPOINT" = 1 ]; then
   u="$(getv "$CONF/endpoint.env" NAI_BASE_URL)"; k="$(getv "$CONF/endpoint.env" NAI_API_KEY)"
   if [[ -z "$u" || "$u$k" == *CHANGE_ME* ]]; then bad "endpoint settings are placeholders; skipping"
   else
-    code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 -H "Authorization: Bearer $k" "${u%/}/models" 2>/dev/null || true)"
+    curl_tls=(); [ "$(getv "$CONF/endpoint.env" NAI_INSECURE_TLS)" = 1 ] && curl_tls=(-k)
+    code="$(curl -sS "${curl_tls[@]}" -o /dev/null -w '%{http_code}' --max-time 10 -H "Authorization: Bearer $k" "${u%/}/models" 2>/dev/null || true)"
     case "${code:-000}" in 200) ok "GET /models -> 200" ;; 000|000000) bad "endpoint unreachable (network/DNS/TLS)" ;; 401|403) bad "endpoint reachable but rejected the key (HTTP $code)" ;; *) wrn "endpoint answered HTTP $code" ;; esac
   fi
 fi
@@ -133,19 +134,33 @@ try:
     elif not tok or "CHANGE_ME" in tok: print("ANTHROPIC_AUTH_TOKEN is not set (placeholder)")
     elif not mo or any((not v) or "CHANGE_ME" in v for v in mo.values()): print("modelOverrides missing or placeholder (NAI_CLAUDE_MODEL / NAI_MODEL)")
     elif e.get("DISABLE_AUTOUPDATER") != "1" or e.get("DISABLE_TELEMETRY") != "1": print("telemetry/auto-update switches are not set")
+    elif not str(e.get("CLAUDE_CODE_MAX_OUTPUT_TOKENS", "")).isdigit() or int(e["CLAUDE_CODE_MAX_OUTPUT_TOKENS"]) < 1: print("CLAUDE_CODE_MAX_OUTPUT_TOKENS is not set (the default output request does not fit a 131072-token model)")
+    elif not str(e.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS", "")).isdigit() or int(e["CLAUDE_CODE_MAX_CONTEXT_TOKENS"]) < 1: print("CLAUDE_CODE_MAX_CONTEXT_TOKENS is not set")
     else:
+        endpoint = d.get("model", "")
+        picker = d.get("modelPicker") or {}
+        opts = picker.get("options") if isinstance(picker, dict) else None
+        picked = bool(endpoint) and "CHANGE_ME" not in endpoint and isinstance(picker, dict) and picker.get("replaceBuiltInOptions") is True and any(isinstance(o, dict) and o.get("model") == endpoint for o in (opts or []))
         try: ob = json.load(open(sys.argv[2])).get("hasCompletedOnboarding") is True
         except Exception: ob = False
-        print("OK" if ob else "~/.claude.json does not have hasCompletedOnboarding=true (a first-run screen would appear)")
+        if not ob: print("~/.claude.json does not have hasCompletedOnboarding=true (a first-run screen would appear)")
+        elif not picked: print("model picker is not the unified endpoint name (the status line would show a built-in Claude model)")
+        else: print("OK")
 except Exception as ex:
     print("cannot read settings: %s" % type(ex).__name__)
 PY
 )"
-  if [ "$chk" = OK ]; then ok "Claude settings: gateway URL, token and modelOverrides set; telemetry and auto-update off; onboarding skipped"; else bad "Claude settings: $chk (run vm-seed/configure-endpoint.sh)"; fi
+  if [ "$chk" = OK ]; then ok "Claude settings: gateway URL, token, endpoint-name picker and output cap set; telemetry and auto-update off; onboarding skipped"; else bad "Claude settings: $chk (run vm-seed/configure-endpoint.sh)"; fi
 else bad "$cc_set missing (run vm-seed/configure-endpoint.sh)"; fi
 cs_data="${CODE_SERVER_DATA_DIR:-$HOME/.local/share/code-server}"
 cfg="$(mktemp -d)"; exts="$(XDG_CONFIG_HOME="$cfg" code-server --user-data-dir "$cs_data" --list-extensions --show-versions 2>/dev/null || true)"; rm -rf "$cfg"
 if grep -qi '^anthropic\.claude-code@' <<<"$exts"; then ok "VS Code extension installed: $(grep -i '^anthropic\.claude-code@' <<<"$exts" | head -1)"; else bad "VS Code extension Anthropic.claude-code is not installed (run vm-seed/install-claude.sh)"; fi
+if python3 - "$cs_data/User/settings.json" <<'PY' 2>/dev/null
+import json, sys
+d = json.load(open(sys.argv[1]))
+sys.exit(0 if d.get("claudeCode.useTerminal") is True else 1)
+PY
+then ok "editor button opens claude in a terminal"; else bad "claudeCode.useTerminal is not set ($cs_data/User/settings.json; run vm-seed/install-claude.sh)"; fi
 if [ "$TEST_ENDPOINT" = 1 ]; then
   # The Nutanix guide's smoke test: POST <gateway>/v1/messages with a Bearer token and the unified endpoint name as the model.
   # The curl config goes in on stdin so the token never shows in ps; only the HTTP status (and the gateway's short error text) is printed.
@@ -157,6 +172,7 @@ print('url = "%s/v1/messages"' % e["ANTHROPIC_BASE_URL"].rstrip("/"))
 print('header = "Authorization: Bearer %s"' % e["ANTHROPIC_AUTH_TOKEN"])
 print('header = "anthropic-version: 2023-06-01"')
 print('header = "content-type: application/json"')
+if e.get("NODE_TLS_REJECT_UNAUTHORIZED") == "0": print("insecure")
 print('data = ' + json.dumps(json.dumps({"model": m, "max_tokens": 64, "messages": [{"role": "user", "content": "Say ok"}]})))
 PY
 )"

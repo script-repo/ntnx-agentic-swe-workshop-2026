@@ -37,7 +37,8 @@
 #   --claude-archive F / --claude-extension-archive F   pre-downloaded Claude Code binary / Anthropic.claude-code-2.1.337@linux-<x64|arm64>.vsix (offline VMs)
 #   Claude Code talks NATIVELY to the Nutanix Agent Gateway (POST <gateway>/v1/messages, Bearer token). Optional endpoint values, same sources as NAI_*:
 #     NAI_ANTHROPIC_BASE_URL (default: <host of NAI_BASE_URL>/enterpriseai/gateway)  NAI_CLAUDE_MODEL (default NAI_MODEL; a Messages-type endpoint name)
-#     NAI_CLAUDE_API_KEY (default NAI_API_KEY)
+#     NAI_CLAUDE_API_KEY (default NAI_API_KEY)  NAI_INSECURE_TLS=1 when the gateway certificate is not trusted
+#     NAI_MAX_OUTPUT_TOKENS (default 8192)  NAI_CONTEXT_TOKENS (default 131072)
 #   --public-host HOST      name/IP to print in URLs (default: auto-detected)
 #   --dry-run               show what would be done; change nothing
 set -euo pipefail
@@ -121,7 +122,7 @@ pick() {   # pick KEY PLACEHOLDER -> value
   case "$v" in *"'"*|*$'\n'*) echo "$k contains a quote or newline, which is not supported." >&2; exit 2 ;; esac
   printf '%s' "$v"
 }
-NAI_BASE_URL="$(pick NAI_BASE_URL https://CHANGE_ME_ENDPOINT_HOST/api/v1)"
+NAI_BASE_URL="$(pick NAI_BASE_URL https://CHANGE_ME_ENDPOINT_HOST/enterpriseai/gateway/v1)"
 NAI_API_KEY="$(pick NAI_API_KEY CHANGE_ME_API_KEY)"
 NAI_MODEL="$(pick NAI_MODEL CHANGE_ME_MODEL)"
 placeholders=()
