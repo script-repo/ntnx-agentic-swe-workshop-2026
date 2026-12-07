@@ -20,6 +20,17 @@
 # Otherwise the existing password is kept; if there is none and this is OpenCode 2.x, the lab default
 # `opencode` is written. A re-run with no password flag never resets a password that is already set.
 #
+# Claude Code (CLI + VS Code extension) talks to the SAME Nutanix gateway natively, with no translator in between
+# (guide: https://www.nutanix.dev/2026/11/05/configure-anthropic-claude-code-to-use-nutanix-agent-gateway/). This script
+# also rewrites ~/.claude/settings.json (env + modelOverrides, mode 0600) and ~/.claude.json (skip onboarding):
+#   gateway root   --claude-base-url URL / env NAI_ANTHROPIC_BASE_URL; default: derived from NAI_BASE_URL as
+#                  <scheme>://<host>/enterpriseai/gateway (Claude Code adds /v1/messages itself)
+#   endpoint name  --claude-model NAME / env NAI_CLAUDE_MODEL; default: NAI_MODEL. It must be a unified endpoint of
+#                  task type Messages. Optional per-tier names: NAI_CLAUDE_OPUS_MODEL / _SONNET_MODEL / _HAIKU_MODEL
+#   bearer token   --claude-api-key KEY / env NAI_CLAUDE_API_KEY; default: NAI_API_KEY
+#   --claude-reset forget stored NAI_ANTHROPIC_BASE_URL / NAI_CLAUDE_* overrides (back to the defaults)
+#   --no-claude    leave the Claude Code settings alone
+#
 # Other options: --dry-run   --no-restart   --no-bashrc
 #                --allow-placeholders   (seed-vm.sh passes this; do not use it for a live rotate)
 set -euo pipefail
@@ -29,21 +40,28 @@ ENVF="$CONF/endpoint.env"; SVCF="$CONF/service.env"; SEEDF="$CONF/seed.conf"
 # shellcheck source=/dev/null
 [ -f "$SEEDF" ] && . "$SEEDF"
 OC_FLAVOR="${OC_FLAVOR:-v2}"
+CLAUDE_CODE="${CLAUDE_CODE:-1}"
 
 URL_IN=""; KEY_IN=""; MODEL_IN=""; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"
 SECRETS_FILE=""; DRY=0; RESTART=1; BASHRC=1; PLACEHOLDERS=0
+CL_URL_IN=""; CL_MODEL_IN=""; CL_KEY_IN=""; CL_RESET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --base-url|--url) URL_IN="${2:?}"; shift 2 ;;
     --api-key|--key) KEY_IN="${2:?}"; shift 2 ;;
     --model) MODEL_IN="${2:?}"; shift 2 ;;
     --oc-password) OC_PW_IN="${2:?}"; shift 2 ;;
+    --claude-base-url) CL_URL_IN="${2:?}"; shift 2 ;;
+    --claude-model) CL_MODEL_IN="${2:?}"; shift 2 ;;
+    --claude-api-key) CL_KEY_IN="${2:?}"; shift 2 ;;
+    --claude-reset) CL_RESET=1; shift ;;
+    --no-claude) CLAUDE_CODE=0; shift ;;
     --secrets-file) SECRETS_FILE="${2:?}"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
     --no-restart) RESTART=0; shift ;;
     --no-bashrc) BASHRC=0; shift ;;
     --allow-placeholders) PLACEHOLDERS=1; shift ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -83,6 +101,37 @@ NAI_MODEL="$(pick_val "$MODEL_IN" NAI_MODEL CHANGE_ME_MODEL)"
 placeholders=()
 for k in NAI_BASE_URL NAI_API_KEY NAI_MODEL; do case "${!k}" in *CHANGE_ME*) placeholders+=("$k") ;; esac; done
 
+# Claude Code values: all optional (empty = use the default described in the header). Never prompted for.
+# opt_val FLAG KEY -> value ; precedence: flag > env > secrets file > endpoint.env (unless --claude-reset)
+opt_val() {
+  local v="$1" k="$2"
+  [ -n "$v" ] || v="${!k:-}"
+  [ -n "$v" ] || v="$(sf_get "$k")"
+  [ -n "$v" ] || { [ "$CL_RESET" = 1 ] || v="$(getv "$ENVF" "$k")"; }
+  check_value "$v" "$k"
+  printf '%s' "$v"
+}
+NAI_ANTHROPIC_BASE_URL="$(opt_val "$CL_URL_IN" NAI_ANTHROPIC_BASE_URL)"
+NAI_CLAUDE_MODEL="$(opt_val "$CL_MODEL_IN" NAI_CLAUDE_MODEL)"
+NAI_CLAUDE_API_KEY="$(opt_val "$CL_KEY_IN" NAI_CLAUDE_API_KEY)"
+NAI_CLAUDE_OPUS_MODEL="$(opt_val "" NAI_CLAUDE_OPUS_MODEL)"
+NAI_CLAUDE_SONNET_MODEL="$(opt_val "" NAI_CLAUDE_SONNET_MODEL)"
+NAI_CLAUDE_HAIKU_MODEL="$(opt_val "" NAI_CLAUDE_HAIKU_MODEL)"
+# Gateway root = what Claude Code gets as ANTHROPIC_BASE_URL; it appends /v1/messages. Strip a pasted /v1 or /v1/messages.
+gateway_root() {
+  local u="${1%/}" origin path
+  u="${u%/messages}"; u="${u%/v1}"
+  if [[ "$u" =~ ^(https?://[^/]+)(/.*)?$ ]]; then origin="${BASH_REMATCH[1]}"; path="${BASH_REMATCH[2]:-}"; else printf '%s' "$u"; return; fi
+  case "$path" in
+    */enterpriseai/gateway*) printf '%s%s/enterpriseai/gateway' "$origin" "${path%%/enterpriseai/gateway*}" ;;
+    *) if [ "$2" = derive ]; then printf '%s/enterpriseai/gateway' "$origin"; else printf '%s' "$u"; fi ;;
+  esac
+}
+if [ -n "$NAI_ANTHROPIC_BASE_URL" ]; then CL_ROOT="$(gateway_root "$NAI_ANTHROPIC_BASE_URL" explicit)"; CL_ROOT_SRC=explicit
+else CL_ROOT="$(gateway_root "$NAI_BASE_URL" derive)"; CL_ROOT_SRC="derived from NAI_BASE_URL"; fi
+CL_MODEL="${NAI_CLAUDE_MODEL:-$NAI_MODEL}"
+CL_KEY="${NAI_CLAUDE_API_KEY:-$NAI_API_KEY}"; if [ -n "$NAI_CLAUDE_API_KEY" ]; then CL_KEY_SRC=NAI_CLAUDE_API_KEY; else CL_KEY_SRC=NAI_API_KEY; fi
+
 # Password: explicit override > existing service.env > lab default for 2.x > empty (1.x)
 OC_PW="$OC_PW_IN"
 if [ -n "$OC_PW" ]; then
@@ -104,11 +153,13 @@ if [ "$DRY" = 1 ]; then
   say "[dry-run] would write $ENVF and $SVCF (0600) in $CONF (0700)"
 else
   mkdir -p "$CONF"; chmod 700 "$CONF"
-  write_secret "$ENVF" <<EOF
-NAI_BASE_URL='$NAI_BASE_URL'
-NAI_API_KEY='$NAI_API_KEY'
-NAI_MODEL='$NAI_MODEL'
-EOF
+  {
+    printf "NAI_BASE_URL='%s'\nNAI_API_KEY='%s'\nNAI_MODEL='%s'\n" "$NAI_BASE_URL" "$NAI_API_KEY" "$NAI_MODEL"
+    # optional Claude Code overrides: written only when set, so the defaults keep following NAI_BASE_URL / NAI_MODEL / NAI_API_KEY
+    for k in NAI_ANTHROPIC_BASE_URL NAI_CLAUDE_MODEL NAI_CLAUDE_API_KEY NAI_CLAUDE_OPUS_MODEL NAI_CLAUDE_SONNET_MODEL NAI_CLAUDE_HAIKU_MODEL; do
+      [ -z "${!k}" ] || printf "%s='%s'\n" "$k" "${!k}"
+    done
+  } | write_secret "$ENVF"
   if [ "$OC_FLAVOR" = v2 ]; then
     write_secret "$SVCF" <<EOF
 OPENCODE_PASSWORD='$OC_PW'
@@ -121,6 +172,68 @@ CODE_SERVER_PASSWORD='$CS_PW'
 EOF
   fi
   say "wrote $ENVF and $SVCF (mode $(stat -c %a "$ENVF"), values hidden)"
+fi
+
+# ---- Claude Code: ~/.claude/settings.json (env + modelOverrides) and ~/.claude.json (skip onboarding) ----------------------------------------
+if [ "$CLAUDE_CODE" = 0 ]; then
+  say "Claude Code settings left alone (--no-claude / seeded without Claude Code)"
+else
+  say "Claude Code -> $CL_ROOT ($CL_ROOT_SRC), endpoint name '$CL_MODEL', bearer token from $CL_KEY_SRC (hidden)"
+  case "$CL_ROOT $CL_MODEL" in *CHANGE_ME*) say "!! Claude Code settings contain placeholders until NAI_BASE_URL/NAI_MODEL are set" ;; esac
+  if [ "$DRY" = 1 ]; then say "[dry-run] would write ~/.claude/settings.json and ~/.claude.json (0600)"
+  else
+    CC_ROOT="$CL_ROOT" CC_KEY="$CL_KEY" CC_MODEL="$CL_MODEL" CC_OPUS="${NAI_CLAUDE_OPUS_MODEL:-$CL_MODEL}" CC_SONNET="${NAI_CLAUDE_SONNET_MODEL:-$CL_MODEL}" CC_HAIKU="${NAI_CLAUDE_HAIKU_MODEL:-$CL_MODEL}" \
+    python3 - <<'PY'
+import json, os, sys
+home = os.path.expanduser("~")
+def load(path):
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            raise ValueError("not an object")
+        return d
+    except Exception as e:
+        sys.exit("ERROR: %s is not plain JSON (%s); not touching it. Fix or remove it and re-run." % (path, e))
+def save(path, d):
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f, indent=2); f.write("\n")
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+# settings.json: same shape as the Nutanix guide (env + modelOverrides), merged into whatever is there already
+sp = os.path.join(home, ".claude", "settings.json")
+d = load(sp)
+env = d.setdefault("env", {})
+env.update({
+    "ANTHROPIC_BASE_URL": os.environ["CC_ROOT"],          # gateway root; Claude Code appends /v1/messages
+    "ANTHROPIC_AUTH_TOKEN": os.environ["CC_KEY"],         # sent as Authorization: Bearer (the gateway ignores x-api-key)
+    "DISABLE_TELEMETRY": "1",
+    "DISABLE_AUTOUPDATER": "1",                           # the version is pinned by vm-seed/install-claude.sh
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+})
+env.pop("ANTHROPIC_API_KEY", None)                        # x-api-key would be ignored by the gateway and can shadow the token
+mo = d.setdefault("modelOverrides", {})
+mo.update({
+    "claude-opus-5-5": os.environ["CC_OPUS"],             # Claude model ID -> NAI unified endpoint name (task type: Messages)
+    "claude-sonnet-5-5": os.environ["CC_SONNET"],
+    "claude-haiku-5-5": os.environ["CC_HAIKU"],
+})
+save(sp, d)
+
+# ~/.claude.json: mark onboarding done so no first-run wizard / login screen appears
+cp = os.path.join(home, ".claude.json")
+c = load(cp)
+c["hasCompletedOnboarding"] = True
+save(cp, c)
+PY
+    say "wrote ~/.claude/settings.json and ~/.claude.json (mode $(stat -c %a "$HOME/.claude/settings.json"), token hidden)"
+  fi
 fi
 
 if [ "${#placeholders[@]}" -gt 0 ]; then
