@@ -37,10 +37,12 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 CONF="${WORKSHOP_CONFIG_DIR:-$HOME/.config/workshop}"
 ENVF="$CONF/endpoint.env"; SVCF="$CONF/service.env"; SEEDF="$CONF/seed.conf"
+# seed.conf records what the last seed chose; an explicit OC_FLAVOR / CLAUDE_CODE in the environment (seed-vm.sh sets them) wins over it
+OC_FLAVOR_ENV="${OC_FLAVOR:-}"; CLAUDE_CODE_ENV="${CLAUDE_CODE:-}"
 # shellcheck source=/dev/null
 [ -f "$SEEDF" ] && . "$SEEDF"
-OC_FLAVOR="${OC_FLAVOR:-v2}"
-CLAUDE_CODE="${CLAUDE_CODE:-1}"
+OC_FLAVOR="${OC_FLAVOR_ENV:-${OC_FLAVOR:-v2}}"
+CLAUDE_CODE="${CLAUDE_CODE_ENV:-${CLAUDE_CODE:-1}}"
 
 URL_IN=""; KEY_IN=""; MODEL_IN=""; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"
 SECRETS_FILE=""; DRY=0; RESTART=1; BASHRC=1; PLACEHOLDERS=0
@@ -61,7 +63,7 @@ while [ $# -gt 0 ]; do
     --no-restart) RESTART=0; shift ;;
     --no-bashrc) BASHRC=0; shift ;;
     --allow-placeholders) PLACEHOLDERS=1; shift ;;
-    -h|--help) sed -n '2,36p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done

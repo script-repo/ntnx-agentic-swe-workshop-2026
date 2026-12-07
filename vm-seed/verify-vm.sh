@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Facilitator readiness check for a seeded team VM. Read-only; never prints secret values.
-#   vm-seed/verify-vm.sh [--endpoint]     --endpoint also calls GET $NAI_BASE_URL/models once (network + key check)
+#   vm-seed/verify-vm.sh [--endpoint]     --endpoint also calls GET $NAI_BASE_URL/models once (network + key check) and, for Claude Code,
+#                                         sends one tiny POST <gateway>/v1/messages (the Nutanix guide's curl test) and one `claude -p` call
 # Exit 0 = ready for attendees, 1 = at least one FAIL. WARN lines do not fail the check.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -112,6 +113,70 @@ d = json.load(open(sys.argv[1]))
 sys.exit(0 if d.get("chat.disableAIFeatures") is True and d.get("github.copilot.enable") == {"*": False} else 1)
 PY
 then ok "user settings: chat.disableAIFeatures=true, github.copilot.enable off"; else bad "code-server user settings do not turn Copilot/Chat off ($cs_data/User/settings.json)"; fi
+fi
+
+echo "== Claude Code (CLI + VS Code extension, native Messages API at the Nutanix gateway)"
+if [ "${CLAUDE_CODE:-1}" = 0 ]; then wrn "skipped: this VM was seeded with --no-claude"; else
+want_cc="$(sed -n 's/^VERSION=\([0-9.]*\);.*/\1/p' "$here/install-claude.sh" | head -1)"
+ccv="$(claude --version 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+if [ "$ccv" = "$want_cc" ]; then ok "claude $ccv"; else bad "claude reports '${ccv:-nothing}', expected $want_cc (run vm-seed/install-claude.sh)"; fi
+cc_set="$HOME/.claude/settings.json"
+if [ -f "$cc_set" ]; then
+  perm="$(stat -c %a "$cc_set")"; if [ "$perm" = 600 ]; then ok "$cc_set exists, mode 600"; else bad "$cc_set mode is $perm (must be 600)"; fi
+  # prints only OK or a reason; never the token
+  chk="$(python3 - "$cc_set" "$HOME/.claude.json" <<'PY' 2>&1
+import json, sys
+try:
+    d = json.load(open(sys.argv[1])); e = d.get("env", {}); mo = d.get("modelOverrides", {})
+    root = e.get("ANTHROPIC_BASE_URL", ""); tok = e.get("ANTHROPIC_AUTH_TOKEN", "")
+    if not root or "CHANGE_ME" in root: print("ANTHROPIC_BASE_URL is not set (placeholder)")
+    elif not tok or "CHANGE_ME" in tok: print("ANTHROPIC_AUTH_TOKEN is not set (placeholder)")
+    elif not mo or any((not v) or "CHANGE_ME" in v for v in mo.values()): print("modelOverrides missing or placeholder (NAI_CLAUDE_MODEL / NAI_MODEL)")
+    elif e.get("DISABLE_AUTOUPDATER") != "1" or e.get("DISABLE_TELEMETRY") != "1": print("telemetry/auto-update switches are not set")
+    else:
+        try: ob = json.load(open(sys.argv[2])).get("hasCompletedOnboarding") is True
+        except Exception: ob = False
+        print("OK" if ob else "~/.claude.json does not have hasCompletedOnboarding=true (a first-run screen would appear)")
+except Exception as ex:
+    print("cannot read settings: %s" % type(ex).__name__)
+PY
+)"
+  if [ "$chk" = OK ]; then ok "Claude settings: gateway URL, token and modelOverrides set; telemetry and auto-update off; onboarding skipped"; else bad "Claude settings: $chk (run vm-seed/configure-endpoint.sh)"; fi
+else bad "$cc_set missing (run vm-seed/configure-endpoint.sh)"; fi
+cs_data="${CODE_SERVER_DATA_DIR:-$HOME/.local/share/code-server}"
+cfg="$(mktemp -d)"; exts="$(XDG_CONFIG_HOME="$cfg" code-server --user-data-dir "$cs_data" --list-extensions --show-versions 2>/dev/null || true)"; rm -rf "$cfg"
+if grep -qi '^anthropic\.claude-code@' <<<"$exts"; then ok "VS Code extension installed: $(grep -i '^anthropic\.claude-code@' <<<"$exts" | head -1)"; else bad "VS Code extension Anthropic.claude-code is not installed (run vm-seed/install-claude.sh)"; fi
+if [ "$TEST_ENDPOINT" = 1 ]; then
+  # The Nutanix guide's smoke test: POST <gateway>/v1/messages with a Bearer token and the unified endpoint name as the model.
+  # The curl config goes in on stdin so the token never shows in ps; only the HTTP status (and the gateway's short error text) is printed.
+  tmpb="$(mktemp)"
+  code="$(python3 - "$cc_set" <<'PY' 2>/dev/null | curl -sS -K - -o "$tmpb" -w '%{http_code}' --max-time 60 2>/dev/null || true
+import json, sys
+d = json.load(open(sys.argv[1])); e = d["env"]; m = sorted(d["modelOverrides"].values())[0]
+print('url = "%s/v1/messages"' % e["ANTHROPIC_BASE_URL"].rstrip("/"))
+print('header = "Authorization: Bearer %s"' % e["ANTHROPIC_AUTH_TOKEN"])
+print('header = "anthropic-version: 2023-06-01"')
+print('header = "content-type: application/json"')
+print('data = ' + json.dumps(json.dumps({"model": m, "max_tokens": 64, "messages": [{"role": "user", "content": "Say ok"}]})))
+PY
+)"
+  case "${code:-000}" in
+    200) if grep -q '"content"' "$tmpb"; then ok "Messages API: POST <gateway>/v1/messages -> 200 with a message"; else wrn "Messages API answered 200 but without message content"; fi ;;
+    000|000000) bad "Messages API unreachable (network/DNS/TLS) at the Claude gateway URL" ;;
+    401|403) bad "Messages API rejected the bearer token (HTTP $code): check NAI_CLAUDE_API_KEY / NAI_API_KEY" ;;
+    404) bad "Messages API HTTP 404: wrong gateway URL (expect https://<NAI host>/enterpriseai/gateway) or no Messages-type unified endpoint named like NAI_CLAUDE_MODEL" ;;
+    400) bad "Messages API HTTP 400: check the endpoint name (NAI_CLAUDE_MODEL) is a unified endpoint of task type Messages; if the gateway rejects beta features, add CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 to env in ~/.claude/settings.json" ;;
+    *) wrn "Messages API answered HTTP $code" ;;
+  esac
+  [ "${code:-000}" = 200 ] || python3 - "$tmpb" <<'PY' 2>/dev/null | sed 's/^/        gateway said: /' || true
+import json, sys
+try: print(str(json.load(open(sys.argv[1])).get("error", {}).get("message", ""))[:160])
+except Exception: pass
+PY
+  rm -f "$tmpb"
+  ans="$(cd "$HOME" && timeout 60 claude -p "Reply with the single word PONG." 2>/dev/null | head -c 200 || true)"
+  if [ -n "$ans" ]; then ok "claude -p works end to end (reply: $(tr -d '\n' <<<"$ans" | cut -c1-40))"; else bad "claude -p returned nothing (see the Messages API result above)"; fi
+fi
 fi
 
 echo "== scanners (optional)"

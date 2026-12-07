@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
     --no-extension) WITH_EXT=0; shift ;;
     --extension-archive) EXT_ARCHIVE="${2:?}"; shift 2 ;;
     --no-cli) WITH_CLI=0; shift ;;
-    -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done

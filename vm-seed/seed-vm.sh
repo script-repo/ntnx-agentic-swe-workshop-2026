@@ -6,7 +6,7 @@
 #
 # What it does:
 #   1. checks base tools (+PyYAML); 2. writes the endpoint settings (0600, outside the repo);
-#   3. installs pinned OpenCode and pinned code-server (user-level, checksum-verified);
+#   3. installs pinned OpenCode, code-server and Claude Code (CLI + VS Code extension; user-level, checksum-verified);
 #   4. optionally installs the pinned scanners + offline caches (needs root / non-interactive sudo);
 #   5. writes the global OpenCode provider config (env references only, no key inside);
 #   6. stages the topic workspaces (start.sh, non-interactive);
@@ -33,6 +33,11 @@
 #   --restage               move an existing staged workspace aside (<dir>.bak-<time>) and stage it again
 #   --opencode-archive F / --code-server-archive F   use pre-downloaded release archives (offline VMs)
 #   --vscode-extension-archive F   pre-downloaded sst-dev.opencode-1.0.1.vsix (offline VMs)   --no-vscode-extension   skip it (and the Copilot-off settings)
+#   --no-claude             do not install Claude Code (CLI + VS Code extension) or write its settings
+#   --claude-archive F / --claude-extension-archive F   pre-downloaded Claude Code binary / Anthropic.claude-code-2.1.337@linux-<x64|arm64>.vsix (offline VMs)
+#   Claude Code talks NATIVELY to the Nutanix Agent Gateway (POST <gateway>/v1/messages, Bearer token). Optional endpoint values, same sources as NAI_*:
+#     NAI_ANTHROPIC_BASE_URL (default: <host of NAI_BASE_URL>/enterpriseai/gateway)  NAI_CLAUDE_MODEL (default NAI_MODEL; a Messages-type endpoint name)
+#     NAI_CLAUDE_API_KEY (default NAI_API_KEY)
 #   --public-host HOST      name/IP to print in URLs (default: auto-detected)
 #   --dry-run               show what would be done; change nothing
 set -euo pipefail
@@ -42,7 +47,7 @@ CONF="${WORKSHOP_CONFIG_DIR:-$HOME/.config/workshop}"
 
 TEAM_SEL=""; ORG="${GITHUB_ORG:-}"; TOPICS=01; DEFAULT_TOPIC=""; ROOT="${WORKSHOP_DIR:-$HOME/workshop}"
 OC_VER=2.4.5; CS_VER=4.149.0; OC_HOST=0.0.0.0; OC_PORT=4096; CS_HOST=0.0.0.0; CS_PORT=8080
-CS_PW="${CODE_SERVER_PASSWORD:-}"; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; EXT_ARCH=""; NO_EXT=0; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""
+CS_PW="${CODE_SERVER_PASSWORD:-}"; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; EXT_ARCH=""; NO_EXT=0; NO_CLAUDE=0; CL_ARCH=""; CLEXT_ARCH=""; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --team) TEAM_SEL="${2:?}"; shift 2 ;;       --org) ORG="${2:?}"; shift 2 ;;
@@ -59,7 +64,9 @@ while [ $# -gt 0 ]; do
     --seed-tag) SEED_TAG="${2:?}"; shift 2 ;;
     --vscode-extension-archive) EXT_ARCH="${2:?}"; shift 2 ;; --no-vscode-extension) NO_EXT=1; shift ;;
     --oc-password) OC_PW_IN="${2:?}"; shift 2 ;;
-    -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
+    --no-claude) NO_CLAUDE=1; shift ;;          --claude-archive) CL_ARCH="${2:?}"; shift 2 ;;
+    --claude-extension-archive) CLEXT_ARCH="${2:?}"; shift 2 ;;
+    -h|--help) sed -n '2,42p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -139,6 +146,7 @@ say "Plan"
 note "team: $TEAM_SEL    org: $ORG    workspace root: $ROOT"
 note "topics to stage: ${topic_list[*]:-none}    OpenCode opens in: $primary_dir"
 note "OpenCode $OC_VER ($OC_FLAVOR) on $OC_HOST:$OC_PORT (web login: $oc_login)    code-server $CS_VER on $CS_HOST:$CS_PORT (auth: $([ -n "$CS_PW" ] && echo password || echo none))"
+note "Claude Code: $([ "$NO_CLAUDE" = 1 ] && echo skipped || echo "CLI + VS Code extension, native Messages API at the gateway (settings in ~/.claude/settings.json)")"
 note "endpoint settings: $([ "${#placeholders[@]}" -eq 0 ] && echo "all provided" || echo "PLACEHOLDERS for ${placeholders[*]}")  (file: $ENVF, mode 0600; values are never printed)"
 [ "$DRY" = 1 ] && note "DRY RUN: nothing will be changed."
 
@@ -162,9 +170,11 @@ write_secret() {   # write_secret FILE 'content-producing function'  (also used 
 # on its own) restarts OpenCode. The seed passes --no-restart because services start in step 7, and
 # --allow-placeholders so a one-liner without NAI_* still finishes (with a loud warning).
 cfg_args=(--no-restart --allow-placeholders)
+[ "$NO_CLAUDE" = 1 ] && cfg_args+=(--no-claude)
 [ "$DRY" = 1 ] && cfg_args+=(--dry-run)
 [ -n "$SECRETS_FILE" ] && cfg_args+=(--secrets-file "$SECRETS_FILE")
 export NAI_BASE_URL NAI_API_KEY NAI_MODEL OC_FLAVOR
+CLAUDE_CODE="$((1-NO_CLAUDE))"; export CLAUDE_CODE
 WORKSHOP_OC_PASSWORD="${OC_PW:-}" CODE_SERVER_PASSWORD="${CS_PW:-}" "$here/configure-endpoint.sh" "${cfg_args[@]}"
 if [ "${#placeholders[@]}" -gt 0 ]; then
   note "   To fill them in without reseeding:  vm-seed/configure-endpoint.sh   (or: vm-seed/services.sh endpoint)"
@@ -172,13 +182,18 @@ if [ "${#placeholders[@]}" -gt 0 ]; then
 fi
 
 # ---- 3. OpenCode + code-server -------------------------------------------------------------------------------------------------------------
-say "3/7 OpenCode $OC_VER and code-server $CS_VER + OpenCode VS Code extension (pinned, SHA-256 verified)"
+say "3/7 OpenCode $OC_VER, code-server $CS_VER (+ OpenCode extension) and Claude Code (CLI + extension) (pinned, SHA-256 verified)"
 oc_args=(--version "$OC_VER"); cs_args=(--version "$CS_VER")
 [ "$DRY" = 1 ] && { oc_args+=(--dry-run); cs_args+=(--dry-run); }
 [ -n "$OC_ARCH" ] && oc_args+=(--archive "$OC_ARCH"); [ -n "$CS_ARCH" ] && cs_args+=(--archive "$CS_ARCH")
 [ -n "$EXT_ARCH" ] && cs_args+=(--extension-archive "$EXT_ARCH"); [ "$NO_EXT" = 1 ] && cs_args+=(--no-extension)
 "$here/install-opencode.sh" "${oc_args[@]}" </dev/null | sed 's/^/  /'
 "$here/install-code-server.sh" "${cs_args[@]}" </dev/null | sed 's/^/  /'
+if [ "$NO_CLAUDE" = 0 ]; then
+  cl_args=(); [ "$DRY" = 1 ] && cl_args+=(--dry-run)
+  [ -n "$CL_ARCH" ] && cl_args+=(--archive "$CL_ARCH"); [ -n "$CLEXT_ARCH" ] && cl_args+=(--extension-archive "$CLEXT_ARCH")
+  "$here/install-claude.sh" "${cl_args[@]}" </dev/null | sed 's/^/  /'
+else note "Claude Code skipped (--no-claude)"; fi
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 
 # ---- 4. scanners -----------------------------------------------------------------------------------------------------------------------------------
@@ -238,7 +253,7 @@ note "service mode: $MODE"
 rec_mode="$MODE"; if [ "$MODE" = none ]; then rec_mode="$(getv "$SEEDF" SERVICE_MODE)"; rec_mode="${rec_mode:-process}"; fi
 emit_seed() {
   printf "SEED_VERSION='1'\nTEAM='%s'\nORG='%s'\nOC_VERSION='%s'\nOC_FLAVOR='%s'\nOC_HOST='%s'\nOC_PORT='%s'\n" "$TEAM_SEL" "$ORG" "$OC_VER" "$OC_FLAVOR" "$OC_HOST" "$OC_PORT"
-  printf "CS_VERSION='%s'\nCS_HOST='%s'\nCS_PORT='%s'\nWORKSPACE_ROOT='%s'\nPRIMARY_DIR='%s'\nREPO_DIR='%s'\nSERVICE_MODE='%s'\nGLOBAL_CONFIG_SHA='%s'\nVSCODE_EXTENSION='%s'\n" "$CS_VER" "$CS_HOST" "$CS_PORT" "$ROOT" "$primary_dir" "$repo" "$rec_mode" "$want_sha" "$((1-NO_EXT))"
+  printf "CS_VERSION='%s'\nCS_HOST='%s'\nCS_PORT='%s'\nWORKSPACE_ROOT='%s'\nPRIMARY_DIR='%s'\nREPO_DIR='%s'\nSERVICE_MODE='%s'\nGLOBAL_CONFIG_SHA='%s'\nVSCODE_EXTENSION='%s'\nCLAUDE_CODE='%s'\n" "$CS_VER" "$CS_HOST" "$CS_PORT" "$ROOT" "$primary_dir" "$repo" "$rec_mode" "$want_sha" "$((1-NO_EXT))" "$((1-NO_CLAUDE))"
 }
 if [ "$DRY" = 1 ]; then
   note "[dry-run] would write $SEEDF, install $MODE units, start both services"
@@ -267,6 +282,7 @@ if [ "$OC_FLAVOR" = v2 ]; then
 elif [ -n "$OC_PW" ]; then echo "    Sign-in:        HTTP Basic auth, user 'opencode'; password: $here/services.sh password"
 fi
 echo "  VS Code (web):    http://$host:$CS_PORT/"
+[ "$NO_CLAUDE" = 1 ] || echo "  Claude Code:      terminal: claude   (also the Claude Code panel in VS Code; settings: ~/.claude/settings.json, rewritten by configure-endpoint.sh)"
 echo "  Workspace:        $primary_dir"
 echo "  Services:         $MODE   (manage: vm-seed/services.sh status|restart|stop)"
 echo "  Verify:           vm-seed/verify-vm.sh   (add --endpoint to test the inference endpoint)"
