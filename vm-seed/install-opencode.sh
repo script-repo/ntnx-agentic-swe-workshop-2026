@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Install a PINNED OpenCode release for the current user (no sudo). Idempotent.
 #
-# Usage:  vm-seed/install-opencode.sh [--version 1.18.29|2.4.5] [--v2] [--force] [--dry-run]
+# Usage:  vm-seed/install-opencode.sh [--version 2.4.5|1.18.29] [--v1] [--force] [--dry-run]
 #                                     [--archive FILE]   use a pre-downloaded release archive (offline VMs)
-# Env:    OPENCODE_VERSION   same as --version (default 1.18.29, the V1 line the lab was tested on)
+# Env:    OPENCODE_VERSION   same as --version (default 2.4.5, the V2 line; --v1 selects 1.18.29)
 #         OPENCODE_HOME      install root (default ~/.opencode; binary lands in $OPENCODE_HOME/bin/opencode,
 #                            the same place the official installer uses)
 #         BIN_LINK_DIR       where the `opencode` symlink goes (default ~/.local/bin)
 #
-# Why not `curl https://opencode.ai/install | bash`? The official installer (a) only installs OpenCode 1.x,
-# (b) cannot be pinned by hash, and (c) pipes a remote script into a shell. This script downloads the SAME
+# Why not `curl https://opencode.ai/install | bash`? The official installer (a) is not pinned to a
+# release asset hash and (b) pipes a remote script into a shell. This script downloads the SAME
 # release asset the official installer uses (github.com/anomalyco/opencode/releases, asset
 # opencode-linux-<arch>[-baseline][-musl].tar.gz) and checks it against the SHA-256 pinned below.
 #
@@ -21,12 +21,13 @@
 # Linux only (x86_64 or aarch64). Needs: curl (unless --archive), tar, sha256sum.
 set -euo pipefail
 
-VERSION="${OPENCODE_VERSION:-1.18.29}"
+VERSION="${OPENCODE_VERSION:-2.4.5}"
 FORCE=0; DRY=0; ARCHIVE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION="${2:?--version needs a value}"; shift 2 ;;
-    --v2) VERSION=2.4.5; shift ;;
+    --v2) VERSION=2.4.5; shift ;;                 # kept for old command lines; 2.4.5 is the default
+    --v1) VERSION=1.18.29; shift ;;
     --force) FORCE=1; shift ;;
     --dry-run) DRY=1; shift ;;
     --archive) ARCHIVE="${2:?--archive needs a file}"; shift 2 ;;
@@ -78,7 +79,7 @@ if [ "$ARCH" = x64 ] && ! grep -qwi avx2 /proc/cpuinfo 2>/dev/null; then target=
 ldd_out=""; command -v ldd >/dev/null 2>&1 && ldd_out="$(ldd --version 2>&1 || true)"
 if [ -f /etc/alpine-release ] || grep -qi musl <<<"$ldd_out"; then target="$target-musl"; fi
 ASSET="opencode-$target.tar.gz"
-SHA="$(pinned_sha "$VERSION" "$ASSET")" || { echo "No pinned checksum for OpenCode $VERSION / $ASSET."; echo "Supported versions: 1.18.29 (default, V1), 2.4.5 (V2). To add one, pin its SHA-256 in pinned_sha()."; exit 1; }
+SHA="$(pinned_sha "$VERSION" "$ASSET")" || { echo "No pinned checksum for OpenCode $VERSION / $ASSET."; echo "Supported versions: 2.4.5 (default, V2), 1.18.29 (V1, --v1). To add one, pin its SHA-256 in pinned_sha()."; exit 1; }
 
 BIN="$OC_HOME/bin/opencode"
 installed_version() { [ -x "$BIN" ] && "$BIN" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true; }
@@ -128,7 +129,7 @@ if [ "$(readlink "$LINK_DIR/opencode" 2>/dev/null || true)" != "$BIN" ]; then
 fi
 case ":$PATH:" in *":$LINK_DIR:"*) ;; *) echo "NOTE: $LINK_DIR is not on your PATH. Add this line to ~/.bashrc:  export PATH=\"$LINK_DIR:\$PATH\"" ;; esac
 case "$VERSION" in
-  1.*) echo "This is OpenCode 1.x: topic folders use opencode.json + compat/opencode-v1/ (run scripts/use-opencode-v1.sh in the staged folder)." ;;
+  1.*) echo "This is OpenCode 1.x (opt-in): topic folders use opencode.json + compat/opencode-v1/ (seed-vm.sh --v1 stages them that way)." ;;
   *)   echo "This is OpenCode 2.x: topic folders use opencode.jsonc + .opencode/agents (default format)." ;;
 esac
 echo "Next: vm-seed/verify-vm.sh"

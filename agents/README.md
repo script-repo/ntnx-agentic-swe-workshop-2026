@@ -79,5 +79,5 @@ The pack is topic-agnostic. Topic knowledge stays in the topic's own skills; a s
 - GitHub may run a different Mermaid version than 11.17.2; a diagram that parses here could still fail there.
 - Builder's longer skill list makes its prompt larger; not measured with a live model.
 - No live model session was run against the agents (no inference endpoint on the test box), so prompt quality is reviewed, not measured.
-- Not run on the real APP-GRP VM image; OpenCode on the VMs may be V1 or V2 (`scripts/use-opencode-v1.sh` switches Day 56 to V1).
+- Not run on the real APP-GRP VM image; the VMs are seeded with OpenCode 2.4.5 by default (V1 is opt-in: `seed-vm.sh --v1`; `scripts/use-opencode-v1.sh` switches a Day 56 folder to V1).
 - How OpenCode splits chained shell commands for permission checks was not tested.

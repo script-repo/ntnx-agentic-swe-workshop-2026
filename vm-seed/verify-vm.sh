@@ -12,6 +12,7 @@ ok()   { printf '  %-5s %s\n' "ok" "$1"; }
 bad()  { printf '  %-5s %s\n' "FAIL" "$1"; fail=1; }
 wrn()  { printf '  %-5s %s\n' "WARN" "$1"; }
 getv() { sed -n "s/^$2='\\(.*\\)'\$/\\1/p" "$1" 2>/dev/null | head -1; }
+ocpw() { local v; v="$(getv "$CONF/service.env" OPENCODE_PASSWORD)"; [ -n "$v" ] || v="$(getv "$CONF/service.env" OPENCODE_SERVER_PASSWORD)"; printf '%s' "$v"; }
 
 echo "== seed settings"
 if [ ! -f "$CONF/seed.conf" ]; then bad "$CONF/seed.conf missing: this VM has not been seeded (run vm-seed/seed-vm.sh)"; echo; echo "RESULT: NOT READY"; exit 1; fi
@@ -43,18 +44,21 @@ rm -f /tmp/.vm-status.$$
 listening() { if command -v ss >/dev/null 2>&1; then ss -ltn 2>/dev/null | awk '{print $4}' | grep -E "[:.]$1\$" >/dev/null; else (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi; }
 http_code() {   # OpenCode 2.x requires HTTP Basic auth (user "opencode"); pass it via a config on stdin so it never shows in ps
   if [ "$OC_FLAVOR" = v2 ] && [ "${1#http://127.0.0.1:"$OC_PORT"}" != "$1" ]; then
-    printf 'user = "opencode:%s"\n' "$(getv "$CONF/service.env" OPENCODE_SERVER_PASSWORD)" | curl -s -o /dev/null -w '%{http_code}' --max-time 5 -K - "$1" 2>/dev/null || true
+    printf 'user = "opencode:%s"\n' "$(ocpw)" | curl -s -o /dev/null -w '%{http_code}' --max-time 5 -K - "$1" 2>/dev/null || true
   else curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$1" 2>/dev/null || true; fi
 }
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do listening "$OC_PORT" && listening "$CS_PORT" && break; sleep 1; done   # just after a restart
 if listening "$OC_PORT"; then ok "port $OC_PORT is listening (OpenCode)"; else bad "nothing listening on $OC_PORT (OpenCode)"; fi
 if listening "$CS_PORT"; then ok "port $CS_PORT is listening (code-server)"; else bad "nothing listening on $CS_PORT (code-server)"; fi
 if [ "$OC_FLAVOR" = v1 ]; then
   body="$(curl -s --max-time 5 "http://127.0.0.1:$OC_PORT/global/health" 2>/dev/null || true)"
   if grep '"healthy":true' <<<"$body" >/dev/null; then ok "OpenCode /global/health -> healthy"; else bad "OpenCode /global/health did not report healthy"; fi
 else
-  c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$OC_PORT/api/session" 2>/dev/null || true)"
-  if [ "$c" = 401 ]; then ok "OpenCode 2.x API enforces Basic auth (401 without credentials)"; else bad "OpenCode 2.x /api/session without credentials -> ${c:-none} (expected 401)"; fi
-  c="$(http_code "http://127.0.0.1:$OC_PORT/api/session")"; if [ "$c" = 200 ]; then ok "OpenCode 2.x API with the service.env password -> 200"; else bad "OpenCode 2.x API with the service.env password -> ${c:-none}"; fi
+  # OpenCode 2.x: /api/info is the health/version endpoint (it needs the Basic-auth password; /global/health does not exist in 2.x).
+  c="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$OC_PORT/api/info" 2>/dev/null || true)"
+  if [ "$c" = 401 ]; then ok "OpenCode 2.x API enforces Basic auth (401 without the password; there is no no-auth mode in 2.x)"; else bad "OpenCode 2.x /api/info without credentials -> ${c:-none} (expected 401)"; fi
+  info="$(printf 'user = "opencode:%s"\n' "$(ocpw)" | curl -s --max-time 5 -K - "http://127.0.0.1:$OC_PORT/api/info" 2>/dev/null || true)"
+  if grep -q "\"version\":\"$OC_VERSION\"" <<<"$info"; then ok "OpenCode 2.x /api/info with the service.env password -> healthy, version $OC_VERSION"; else bad "OpenCode 2.x /api/info with the service.env password did not report version $OC_VERSION"; fi
 fi
 c="$(http_code "http://127.0.0.1:$OC_PORT/")"; if [ "$c" = 200 ]; then ok "OpenCode web UI / -> 200"; else bad "OpenCode web UI / -> ${c:-none}"; fi
 c="$(http_code "http://127.0.0.1:$CS_PORT/healthz")"; if [ "$c" = 200 ]; then ok "code-server /healthz -> 200"; else bad "code-server /healthz -> $c"; fi
@@ -62,8 +66,19 @@ c="$(http_code "http://127.0.0.1:$CS_PORT/healthz")"; if [ "$c" = 200 ]; then ok
 echo "== OpenCode config loads (workspace: $PRIMARY_DIR)"
 if [ -d "$PRIMARY_DIR" ]; then
   # shellcheck source=/dev/null
-  out="$(cd "$PRIMARY_DIR" && ( set -a; . "$CONF/endpoint.env"; set +a; timeout 60 opencode debug config 2>&1 ) )"; rc=$?
-  if [ "$rc" = 0 ] && grep -q '"nai"' <<<"$out"; then ok "opencode debug config parses; provider 'nai' present"; else bad "opencode debug config failed or provider 'nai' missing (exit $rc)"; fi
+  if [ "$OC_FLAVOR" = v2 ]; then
+    # 2.x: ask the running server which providers it loaded (the web UI uses exactly this, before anyone signs in)
+    # the provider list is empty for the first second after a (re)start while the config loads, so retry briefly
+    out=""; rc=0
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      out="$(printf 'user = "opencode:%s"\n' "$(ocpw)" | curl -s --max-time 10 -K - "http://127.0.0.1:$OC_PORT/api/provider" 2>/dev/null || true)"
+      grep -q '"nai"' <<<"$out" && break; sleep 1
+    done
+    [ -n "$out" ] || rc=1
+  else
+    out="$(cd "$PRIMARY_DIR" && ( set -a; . "$CONF/endpoint.env"; set +a; timeout 60 opencode debug config 2>&1 ) )"; rc=$?
+  fi
+  if [ "$rc" = 0 ] && grep -q '"nai"' <<<"$out"; then ok "OpenCode loaded the provider 'nai'"; else bad "OpenCode config check failed or provider 'nai' missing (exit $rc)"; fi
   if grep -q 'CHANGE_ME' <<<"$out"; then wrn "config resolves to placeholder endpoint values"; fi
 else bad "workspace $PRIMARY_DIR does not exist"; fi
 
@@ -83,6 +98,20 @@ if [ "$TEST_ENDPOINT" = 1 ]; then
     code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 -H "Authorization: Bearer $k" "${u%/}/models" 2>/dev/null || true)"
     case "${code:-000}" in 200) ok "GET /models -> 200" ;; 000|000000) bad "endpoint unreachable (network/DNS/TLS)" ;; 401|403) bad "endpoint reachable but rejected the key (HTTP $code)" ;; *) wrn "endpoint answered HTTP $code" ;; esac
   fi
+fi
+
+echo "== code-server extensions and settings (OpenCode instead of Copilot)"
+if [ "${VSCODE_EXTENSION:-1}" = 0 ]; then wrn "skipped: this VM was seeded with --no-vscode-extension"; else
+cs_data="${CODE_SERVER_DATA_DIR:-$HOME/.local/share/code-server}"
+cfg="$(mktemp -d)"; exts="$(XDG_CONFIG_HOME="$cfg" code-server --user-data-dir "$cs_data" --list-extensions --show-versions 2>/dev/null || true)"; rm -rf "$cfg"
+if grep -q '^sst-dev\.opencode@' <<<"$exts"; then ok "VS Code extension installed: $(grep '^sst-dev\.opencode@' <<<"$exts" | head -1)"; else bad "VS Code extension sst-dev.opencode is not installed (re-run vm-seed/install-code-server.sh)"; fi
+if grep -qi 'copilot' <<<"$exts"; then bad "a Copilot extension is installed: $(grep -i copilot <<<"$exts" | tr '\n' ' ')"; else ok "no Copilot extension installed"; fi
+if python3 - "$cs_data/User/settings.json" <<'PY' 2>/dev/null
+import json, sys
+d = json.load(open(sys.argv[1]))
+sys.exit(0 if d.get("chat.disableAIFeatures") is True and d.get("github.copilot.enable") == {"*": False} else 1)
+PY
+then ok "user settings: chat.disableAIFeatures=true, github.copilot.enable off"; else bad "code-server user settings do not turn Copilot/Chat off ($cs_data/User/settings.json)"; fi
 fi
 
 echo "== scanners (optional)"

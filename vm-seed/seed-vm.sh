@@ -10,7 +10,9 @@
 #   4. optionally installs the pinned scanners + offline caches (needs root / non-interactive sudo);
 #   5. writes the global OpenCode provider config (env references only, no key inside);
 #   6. stages the topic workspaces (start.sh, non-interactive);
-#   7. installs + starts the OpenCode web and code-server services (no auth by design) and prints the URLs.
+#   7. installs + starts the OpenCode web and code-server services and prints the URLs. OpenCode 2.x (the default) has no
+#      no-auth mode: it always asks for a password (user "opencode"). The seed generates one, or uses WORKSHOP_OC_PASSWORD.
+#      Show it later with:  vm-seed/services.sh password    (one-click sign-in link: vm-seed/services.sh link)
 #
 # Endpoint settings (never echoed): flags/env/secrets-file, first match wins:
 #   --secrets-file FILE (KEY=VALUE lines) | env NAI_BASE_URL NAI_API_KEY NAI_MODEL | values already in endpoint.env | placeholders
@@ -20,7 +22,9 @@
 #   --topics LIST           01 (default) | all | none | comma list of numbers/slugs, e.g. 01,04
 #   --default-topic N       topic OpenCode opens in (default: first of --topics)
 #   --workspace-root DIR    default ~/workshop
-#   --opencode-version V    1.18.29 (default) or 2.4.5 (--v2)         --code-server-version V (default 4.149.0)
+#   --opencode-version V    2.4.5 (default) or 1.18.29 (--v1)         --code-server-version V (default 4.149.0)
+#   --oc-password PW        fixed OpenCode web password for the whole team (also env WORKSHOP_OC_PASSWORD, min 8 chars,
+#                           no spaces or quotes). Default: generated once per VM and kept in service.env (mode 0600).
 #   --oc-host H --oc-port P default 0.0.0.0 4096                      --cs-host H --cs-port P default 0.0.0.0 8080
 #   --code-server-password PW   optional; default is --auth none (also env CODE_SERVER_PASSWORD)
 #   --service-mode auto|systemd-user|systemd-system|process|none   (default auto)
@@ -28,6 +32,7 @@
 #   --seed-tag TAG          image seed tag from your facilitator, written into the staged deploy files
 #   --restage               move an existing staged workspace aside (<dir>.bak-<time>) and stage it again
 #   --opencode-archive F / --code-server-archive F   use pre-downloaded release archives (offline VMs)
+#   --vscode-extension-archive F   pre-downloaded sst-dev.opencode-1.0.1.vsix (offline VMs)   --no-vscode-extension   skip it (and the Copilot-off settings)
 #   --public-host HOST      name/IP to print in URLs (default: auto-detected)
 #   --dry-run               show what would be done; change nothing
 set -euo pipefail
@@ -36,14 +41,14 @@ repo="$(dirname "$here")"
 CONF="${WORKSHOP_CONFIG_DIR:-$HOME/.config/workshop}"
 
 TEAM_SEL=""; ORG="${GITHUB_ORG:-}"; TOPICS=01; DEFAULT_TOPIC=""; ROOT="${WORKSHOP_DIR:-$HOME/workshop}"
-OC_VER=1.18.29; CS_VER=4.149.0; OC_HOST=0.0.0.0; OC_PORT=4096; CS_HOST=0.0.0.0; CS_PORT=8080
-CS_PW="${CODE_SERVER_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""
+OC_VER=2.4.5; CS_VER=4.149.0; OC_HOST=0.0.0.0; OC_PORT=4096; CS_HOST=0.0.0.0; CS_PORT=8080
+CS_PW="${CODE_SERVER_PASSWORD:-}"; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; EXT_ARCH=""; NO_EXT=0; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --team) TEAM_SEL="${2:?}"; shift 2 ;;       --org) ORG="${2:?}"; shift 2 ;;
     --topics) TOPICS="${2:?}"; shift 2 ;;       --default-topic) DEFAULT_TOPIC="${2:?}"; shift 2 ;;
     --workspace-root) ROOT="${2:?}"; shift 2 ;; --opencode-version) OC_VER="${2:?}"; shift 2 ;;
-    --v2) OC_VER=2.4.5; shift ;;                --code-server-version) CS_VER="${2:?}"; shift 2 ;;
+    --v2) OC_VER=2.4.5; shift ;;    --v1) OC_VER=1.18.29; shift ;;                --code-server-version) CS_VER="${2:?}"; shift 2 ;;
     --oc-host) OC_HOST="${2:?}"; shift 2 ;;     --oc-port) OC_PORT="${2:?}"; shift 2 ;;
     --cs-host) CS_HOST="${2:?}"; shift 2 ;;     --cs-port) CS_PORT="${2:?}"; shift 2 ;;
     --code-server-password) CS_PW="${2:?}"; shift 2 ;;
@@ -52,6 +57,8 @@ while [ $# -gt 0 ]; do
     --opencode-archive) OC_ARCH="${2:?}"; shift 2 ;; --code-server-archive) CS_ARCH="${2:?}"; shift 2 ;;
     --public-host) PUBLIC_HOST="${2:?}"; shift 2 ;; --secrets-file) SECRETS_FILE="${2:?}"; shift 2 ;;
     --seed-tag) SEED_TAG="${2:?}"; shift 2 ;;
+    --vscode-extension-archive) EXT_ARCH="${2:?}"; shift 2 ;; --no-vscode-extension) NO_EXT=1; shift ;;
+    --oc-password) OC_PW_IN="${2:?}"; shift 2 ;;
     -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
@@ -96,6 +103,8 @@ fi
 # ---- endpoint settings (merge: flags/env/secrets-file > existing file > placeholder) ----------------------------------------
 getv() { [ -f "$1" ] || return 0; sed -n "s/^$2='\\(.*\\)'\$/\\1/p" "$1" 2>/dev/null | head -1 || true; }
 ENVF="$CONF/endpoint.env"; SVCF="$CONF/service.env"; SEEDF="$CONF/seed.conf"
+hash_conf() { { cat "$SEEDF" "$ENVF" "$SVCF" 2>/dev/null || true; } | sha256sum | cut -d' ' -f1; }
+conf_before="$(hash_conf)"   # settings as they were before this run, to decide later whether the services must restart
 sf_get() { [ -n "$SECRETS_FILE" ] && [ -f "$SECRETS_FILE" ] && sed -E -n "s/^[[:space:]]*(export[[:space:]]+)?$1=['\"]?([^'\"]*)['\"]?[[:space:]]*\$/\\2/p" "$SECRETS_FILE" | head -1 || true; }
 pick() {   # pick KEY PLACEHOLDER -> value
   local k="$1" v="${!1:-}"
@@ -111,14 +120,23 @@ NAI_MODEL="$(pick NAI_MODEL CHANGE_ME_MODEL)"
 placeholders=()
 for k in NAI_BASE_URL NAI_API_KEY NAI_MODEL; do case "${!k}" in *CHANGE_ME*) placeholders+=("$k") ;; esac; done
 rand() { head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24; }
-OC_PW="${OPENCODE_SERVER_PASSWORD:-}"; [ -n "$OC_PW" ] || OC_PW="$(getv "$SVCF" OPENCODE_SERVER_PASSWORD)"
+# OpenCode web password. 2.x always needs one: WORKSHOP_OC_PASSWORD / --oc-password, else the one already in service.env, else generated.
+# 1.x has none unless you set one explicitly.
+OC_PW="$OC_PW_IN"
+if [ -n "$OC_PW" ]; then
+  case "$OC_PW" in *"'"*|*[[:space:]]*) echo "The OpenCode password must not contain spaces, quotes or newlines." >&2; exit 2 ;; esac
+  [ "${#OC_PW}" -ge 8 ] || { echo "The OpenCode password must be at least 8 characters." >&2; exit 2; }
+fi
+[ -n "$OC_PW" ] || OC_PW="$(getv "$SVCF" OPENCODE_PASSWORD)"
+[ -n "$OC_PW" ] || OC_PW="$(getv "$SVCF" OPENCODE_SERVER_PASSWORD)"
 if [ "$OC_FLAVOR" = v2 ] && [ -z "$OC_PW" ]; then OC_PW="$(rand)"; fi
 [ -n "$CS_PW" ] || CS_PW="$(getv "$SVCF" CODE_SERVER_PASSWORD)"
 
+if [ "$OC_FLAVOR" = v2 ]; then oc_login="password, user 'opencode'"; elif [ -n "$OC_PW" ]; then oc_login=password; else oc_login=none; fi
 say "Plan"
 note "team: $TEAM_SEL    org: $ORG    workspace root: $ROOT"
 note "topics to stage: ${topic_list[*]:-none}    OpenCode opens in: $primary_dir"
-note "OpenCode $OC_VER ($OC_FLAVOR) on $OC_HOST:$OC_PORT    code-server $CS_VER on $CS_HOST:$CS_PORT (auth: $([ -n "$CS_PW" ] && echo password || echo none))"
+note "OpenCode $OC_VER ($OC_FLAVOR) on $OC_HOST:$OC_PORT (web login: $oc_login)    code-server $CS_VER on $CS_HOST:$CS_PORT (auth: $([ -n "$CS_PW" ] && echo password || echo none))"
 note "endpoint settings: $([ "${#placeholders[@]}" -eq 0 ] && echo "all provided" || echo "PLACEHOLDERS for ${placeholders[*]}")  (file: $ENVF, mode 0600; values are never printed)"
 [ "$DRY" = 1 ] && note "DRY RUN: nothing will be changed."
 
@@ -139,7 +157,10 @@ write_secret() {   # write_secret FILE 'content-producing function'
   local f="$1" tmp; tmp="$(mktemp "$CONF/.tmp.XXXXXX")"; chmod 600 "$tmp"; "$2" > "$tmp"; mv -f "$tmp" "$f"; chmod 600 "$f"
 }
 emit_endpoint() { printf "NAI_BASE_URL='%s'\nNAI_API_KEY='%s'\nNAI_MODEL='%s'\n" "$NAI_BASE_URL" "$NAI_API_KEY" "$NAI_MODEL"; }
-emit_service() { printf "OPENCODE_SERVER_PASSWORD='%s'\nCODE_SERVER_PASSWORD='%s'\n" "$OC_PW" "$CS_PW"; }
+emit_service() {
+  if [ "$OC_FLAVOR" = v2 ]; then printf "OPENCODE_PASSWORD='%s'\n" "$OC_PW"; else printf "OPENCODE_SERVER_PASSWORD='%s'\n" "$OC_PW"; fi
+  printf "CODE_SERVER_PASSWORD='%s'\n" "$CS_PW"
+}
 if [ "$DRY" = 1 ]; then note "[dry-run] would write $ENVF and $SVCF (0600) in $CONF (0700)"
 else
   mkdir -p "$CONF"; chmod 700 "$CONF"
@@ -165,10 +186,11 @@ else
 fi
 
 # ---- 3. OpenCode + code-server -------------------------------------------------------------------------------------------------------------
-say "3/7 OpenCode $OC_VER and code-server $CS_VER (pinned, SHA-256 verified)"
+say "3/7 OpenCode $OC_VER and code-server $CS_VER + OpenCode VS Code extension (pinned, SHA-256 verified)"
 oc_args=(--version "$OC_VER"); cs_args=(--version "$CS_VER")
 [ "$DRY" = 1 ] && { oc_args+=(--dry-run); cs_args+=(--dry-run); }
 [ -n "$OC_ARCH" ] && oc_args+=(--archive "$OC_ARCH"); [ -n "$CS_ARCH" ] && cs_args+=(--archive "$CS_ARCH")
+[ -n "$EXT_ARCH" ] && cs_args+=(--extension-archive "$EXT_ARCH"); [ "$NO_EXT" = 1 ] && cs_args+=(--no-extension)
 "$here/install-opencode.sh" "${oc_args[@]}" </dev/null | sed 's/^/  /'
 "$here/install-code-server.sh" "${cs_args[@]}" </dev/null | sed 's/^/  /'
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
@@ -201,6 +223,10 @@ if [ -f "$gfile" ] && [ "$cur_sha" != "$want_sha" ] && [ "$cur_sha" != "$prev_sh
 elif [ "$cur_sha" = "$want_sha" ]; then note "$gfile is up to date"
 elif [ "$DRY" = 1 ]; then note "[dry-run] would write $gfile"
 else mkdir -p "$gdir"; render_global > "$gfile"; chmod 600 "$gfile"; note "wrote $gfile (mode 600)"; fi
+# Switching an already seeded VM from 1.x to 2.x: drop the old V1 global config only if this script wrote it.
+if [ "$OC_FLAVOR" = v2 ] && [ "$DRY" = 0 ] && [ -f "$gdir/opencode.json" ] && [ -n "$prev_sha" ] && [ "$(sha256sum "$gdir/opencode.json" | cut -d' ' -f1)" = "$prev_sha" ]; then
+  rm -f "$gdir/opencode.json"; note "removed the old V1 global config $gdir/opencode.json (written by an earlier seed)"
+fi
 
 # ---- 6. stage workspaces ------------------------------------------------------------------------------------------------------------------------------
 say "6/7 topic workspaces under $ROOT"
@@ -226,15 +252,14 @@ note "service mode: $MODE"
 rec_mode="$MODE"; if [ "$MODE" = none ]; then rec_mode="$(getv "$SEEDF" SERVICE_MODE)"; rec_mode="${rec_mode:-process}"; fi
 emit_seed() {
   printf "SEED_VERSION='1'\nTEAM='%s'\nORG='%s'\nOC_VERSION='%s'\nOC_FLAVOR='%s'\nOC_HOST='%s'\nOC_PORT='%s'\n" "$TEAM_SEL" "$ORG" "$OC_VER" "$OC_FLAVOR" "$OC_HOST" "$OC_PORT"
-  printf "CS_VERSION='%s'\nCS_HOST='%s'\nCS_PORT='%s'\nWORKSPACE_ROOT='%s'\nPRIMARY_DIR='%s'\nREPO_DIR='%s'\nSERVICE_MODE='%s'\nGLOBAL_CONFIG_SHA='%s'\n" "$CS_VER" "$CS_HOST" "$CS_PORT" "$ROOT" "$primary_dir" "$repo" "$rec_mode" "$want_sha"
+  printf "CS_VERSION='%s'\nCS_HOST='%s'\nCS_PORT='%s'\nWORKSPACE_ROOT='%s'\nPRIMARY_DIR='%s'\nREPO_DIR='%s'\nSERVICE_MODE='%s'\nGLOBAL_CONFIG_SHA='%s'\nVSCODE_EXTENSION='%s'\n" "$CS_VER" "$CS_HOST" "$CS_PORT" "$ROOT" "$primary_dir" "$repo" "$rec_mode" "$want_sha" "$((1-NO_EXT))"
 }
-hash_conf() { { cat "$SEEDF" "$ENVF" "$SVCF" 2>/dev/null || true; } | sha256sum | cut -d' ' -f1; }
 if [ "$DRY" = 1 ]; then
   note "[dry-run] would write $SEEDF, install $MODE units, start both services"
 elif [ "$MODE" = none ]; then
   { write_secret "$SEEDF" emit_seed; }; chmod 644 "$SEEDF"; note "services not managed (--service-mode none); run vm-seed/run-opencode.sh and run-code-server.sh yourself"
 else
-  before="$(hash_conf)"; write_secret "$SEEDF" emit_seed; chmod 644 "$SEEDF"; after="$(hash_conf)"
+  write_secret "$SEEDF" emit_seed; chmod 644 "$SEEDF"; before="$conf_before"; after="$(hash_conf)"
   case "$MODE" in systemd-user) loginctl enable-linger "$(id -un)" 2>/dev/null || note "NOTE: could not enable linger; services stop at logout. As admin: sudo loginctl enable-linger $(id -un)" ;; esac
   "$here/services.sh" install | sed 's/^/  /'
   if [ "$before" != "$after" ] && "$here/services.sh" status >/dev/null 2>&1; then "$here/services.sh" restart | sed 's/^/  /'; else "$here/services.sh" start | sed 's/^/  /'; fi
@@ -244,10 +269,16 @@ fi
 # ---- summary ---------------------------------------------------------------------------------------------------------------------------------------------------------
 host="$PUBLIC_HOST"; [ -n "$host" ] || host="$(hostname -I 2>/dev/null | awk '{print $1}')"; [ -n "$host" ] || host="$(hostname -f 2>/dev/null || hostname)"
 say "Done"
-echo "  OpenCode (web):   http://$host:$OC_PORT/      $([ "$OC_FLAVOR" = v2 ] && echo "(OpenCode 2.x asks for HTTP Basic auth: user 'opencode', password in $SVCF)")"
+echo "  OpenCode (web):   http://$host:$OC_PORT/"
+if [ "$OC_FLAVOR" = v2 ]; then
+  echo "    Sign-in:        user 'opencode' + the team password (OpenCode 2.x always asks for one)."
+  echo "    Show password:  $here/services.sh password"
+  echo "    One-click link: $here/services.sh link"
+elif [ -n "$OC_PW" ]; then echo "    Sign-in:        HTTP Basic auth, user 'opencode'; password: $here/services.sh password"
+fi
 echo "  VS Code (web):    http://$host:$CS_PORT/"
 echo "  Workspace:        $primary_dir"
 echo "  Services:         $MODE   (manage: vm-seed/services.sh status|restart|stop)"
 echo "  Verify:           vm-seed/verify-vm.sh   (add --endpoint to test the inference endpoint)"
 [ "${#placeholders[@]}" -eq 0 ] || echo "  !! endpoint settings still placeholders for: ${placeholders[*]} (see section 2 above)"
-echo "  Services are unauthenticated by design: use only on an isolated lab network."
+echo "  code-server is unauthenticated by design: use only on an isolated lab network."

@@ -8,9 +8,9 @@ All-day, hands-on workshop: **spec in, proof out**. Teams of four use **OpenCode
 Your team VM is **already set up** by the facilitator: all packages and tools, this repo, your working folder, and OpenCode with the lab inference endpoint and key. You do not clone, install, or configure anything.
 
 1. Log in to your **VDI desktop** and open a **web browser**.
-2. Open **OpenCode**: `http://<team-vm>:<port>/` (your facilitator tells you the VM name and port, for example the team VM `APP-GRP-01` on port `4096`).
+2. Open **OpenCode**: `http://<team-vm>:<port>/` (your facilitator tells you the VM name and port, for example the team VM `APP-GRP-01` on port `4096`). OpenCode 2.x asks for a **password** (user `opencode`): your facilitator gives it to you, or shows it with `vm-seed/services.sh password` on the VM.
 3. Work in your team folder (OpenCode is already opened in it, for example `grp01-day56`). Describe what you want; the agents and skills are already installed.
-4. **Optional, VS Code in the browser**, same VM: `http://<team-vm>:<port>/` (your facilitator gives the port, for example `8080`). Use it to browse the filesystem, read or edit files, and open a terminal. Edits show up in OpenCode and the other way round.
+4. **Optional, VS Code in the browser**, same VM: `http://<team-vm>:<port>/` (your facilitator gives the port, for example `8080`). Use it to browse the filesystem, read or edit files, and open a terminal. The **OpenCode extension** is pre-installed (instead of GitHub Copilot): press `Ctrl+Esc`, or use the OpenCode button at the top right of an editor, to open OpenCode in a terminal beside your code. It connects to the same OpenCode server with no setup. Edits show up in OpenCode and the other way round.
 
 Follow the lab guide in `labs/` (**Lab 0 -> Lab 6**). Where the guide's Step 0.3 says to clone the repo, **skip it**: it is already on your VM. If you fall behind, the facilitator will point you at a catch-up checkpoint (`scripts/catch-up.sh cpN-...` in your working folder, run from the VS Code terminal).
 
@@ -21,14 +21,14 @@ On each Linux team VM, as the lab user (a normal account; `sudo` without a passw
 ```bash
 curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh | bash
 ```
-It clones this repo to `~/ntnx-agentic-swe-workshop-2026`, installs pinned **OpenCode** and **code-server** (checksum-verified, user-level), writes the endpoint settings (mode 0600, outside the repo), stages the team workspace, starts both web services and prints the two URLs. Safe to re-run.
+It clones this repo to `~/ntnx-agentic-swe-workshop-2026`, installs pinned **OpenCode 2.4.5** and **code-server** with the OpenCode VS Code extension (checksum-verified, user-level), writes the endpoint settings (mode 0600, outside the repo), stages the team workspace, starts both web services and prints the two URLs. Safe to re-run.
 
 With your own settings (the key never goes into the URL; set it on the `bash` side of the pipe):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/script-repo/ntnx-agentic-swe-workshop-2026/main/bootstrap.sh \
   | NAI_BASE_URL=https://<endpoint-host>/api/v1 NAI_API_KEY=<team-key> NAI_MODEL=<model> bash -s -- --team grp01 --topics 01 --oc-port 4096 --cs-port 8080
 ```
-Without the `NAI_*` values it writes placeholders and tells you how to fill them in. Options, the exact steps, ports, services, the sudo step and the unauthenticated-by-design note: [`vm-seed/README.md`](vm-seed/README.md). Check a VM any time: `vm-seed/verify-vm.sh [--endpoint]`.
+Without the `NAI_*` values it writes placeholders and tells you how to fill them in. Options, the exact steps, ports, services, the sudo step and the login notes (OpenCode 2.x password, code-server without login): [`vm-seed/README.md`](vm-seed/README.md). Check a VM any time: `vm-seed/verify-vm.sh [--endpoint]`.
 
 `start.sh` (topic picker) is a facilitator/advanced tool: it re-stages a topic for a team on a VM that is already seeded (`./start.sh --help`). Seeding uses it for you.
 

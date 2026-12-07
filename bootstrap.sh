@@ -8,6 +8,8 @@
 # With endpoint settings (set the variables on the bash side of the pipe; they are never echoed or put in the URL):
 #   curl -fsSL <url> | NAI_BASE_URL=https://host/api/v1 NAI_API_KEY=... NAI_MODEL=... bash
 #   (to keep the key out of shell history, put KEY=VALUE lines in a file and pass:  bash -s -- --secrets-file /path/file)
+# OpenCode 2.x (the default, pinned 2.4.5) always asks for a web password (user "opencode"; it has no no-auth mode). A random one is
+# generated per VM; to use one team password instead add  WORKSHOP_OC_PASSWORD=...  next to the NAI_* variables. Show it with vm-seed/services.sh password.
 # Bootstrap-only options (before the seed options):
 #   --dir DIR        install directory (default ~/ntnx-agentic-swe-workshop-2026, or $WORKSHOP_REPO_DIR)
 #   --ref REF        branch or tag to use (default main)
@@ -26,7 +28,7 @@ while [ $# -gt 0 ]; do
     --ref) REF="${2:?--ref needs a value}"; shift 2 ;;
     --repo-url) REPO_URL="${2:?--repo-url needs a value}"; shift 2 ;;
     --dry-run) DRY=1; pass+=(--dry-run); shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) pass+=("$1"); shift ;;
   esac
 done
