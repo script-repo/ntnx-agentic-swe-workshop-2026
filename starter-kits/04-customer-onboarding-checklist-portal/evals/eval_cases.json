@@ -1,0 +1,41 @@
+[
+  {
+    "name": "create has 5 steps",
+    "method": "POST",
+    "path": "/onboardings",
+    "body": {
+      "customer": "Example Customer E"
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "steps.#len": 5,
+      "progress": 0,
+      "status": "in_progress",
+      "steps.0.name": "Kickoff call"
+    }
+  },
+  {
+    "name": "empty customer rejected",
+    "method": "POST",
+    "path": "/onboardings",
+    "body": {
+      "customer": ""
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "unknown onboarding is 404",
+    "method": "GET",
+    "path": "/onboardings/does-not-exist-999999",
+    "expect_status": 404
+  },
+  {
+    "name": "unknown step on unknown onboarding is 404",
+    "method": "PATCH",
+    "path": "/onboardings/does-not-exist-999999/steps/1",
+    "body": {
+      "done": true
+    },
+    "expect_status": 404
+  }
+]

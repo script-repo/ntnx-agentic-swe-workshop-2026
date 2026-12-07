@@ -1,0 +1,13 @@
+# [VERIFY] apiVersion/fields against the Flux version in the lab.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: "<TEAM>-app"
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: "<REPO_URL>"
+  ref:
+    branch: main
+  # secretRef:        # [VERIFY] only if the repository is private
+  #   name: "<TEAM>-repo-credentials"

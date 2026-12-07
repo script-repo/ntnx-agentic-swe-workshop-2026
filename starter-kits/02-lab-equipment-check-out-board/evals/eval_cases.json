@@ -1,0 +1,38 @@
+[
+  {
+    "name": "create item is available",
+    "method": "POST",
+    "path": "/items",
+    "body": {
+      "name": "Example Eval Item"
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "status": "available"
+    }
+  },
+  {
+    "name": "empty name rejected",
+    "method": "POST",
+    "path": "/items",
+    "body": {
+      "name": ""
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "unknown item checkout is 404",
+    "method": "POST",
+    "path": "/items/does-not-exist-999999/checkout",
+    "body": {
+      "borrower": "Alex"
+    },
+    "expect_status": 404
+  },
+  {
+    "name": "unknown item history is 404",
+    "method": "GET",
+    "path": "/items/does-not-exist-999999/history",
+    "expect_status": 404
+  }
+]

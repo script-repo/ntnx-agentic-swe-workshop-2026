@@ -1,0 +1,45 @@
+# [VERIFY] apiVersion/fields against the Flux version in the lab.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "<TEAM>-app-dev"
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: "./deploy/k8s/overlays/dev"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: "<TEAM>-app"
+  targetNamespace: "<TEAM>-dev"
+  # [VERIFY] whether the lab expects a serviceAccountName, dependsOn, or health checks here.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "<TEAM>-app-qa"
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: "./deploy/k8s/overlays/qa"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: "<TEAM>-app"
+  targetNamespace: "<TEAM>-qa"
+  # [VERIFY] whether the lab expects a serviceAccountName, dependsOn, or health checks here.
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: "<TEAM>-app-prod"
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: "./deploy/k8s/overlays/prod"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: "<TEAM>-app"
+  targetNamespace: "<TEAM>-prod"
+  # [VERIFY] whether the lab expects a serviceAccountName, dependsOn, or health checks here.

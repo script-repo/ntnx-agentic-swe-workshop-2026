@@ -1,0 +1,9 @@
+# Copy this folder to <topic-package>/pack-config/ and fill it in. Facilitator only.
+# One line per agent: the TOPIC skills (folder names under .opencode/skills/) that agent may load.
+# The pack's own lab-* skills are already allowed; list only topic skills here.
+spec-writer:  <topic>-spec-format <domain-rules-skill>
+data-forger:  <synthetic-data-skill> <taxonomy-skill>
+builder:      <domain-rules-skill> <style-skill> <inference-client-skill>
+tester:       <eval-skill> <domain-rules-skill> <style-skill>
+red-teamer:   <rules-of-engagement-skill>
+queue-runner: <queue-protocol-skill> <domain-rules-skill> <eval-skill>

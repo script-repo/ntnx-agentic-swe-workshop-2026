@@ -1,0 +1,7 @@
+# Which topic skills each pack agent may load (space separated). Used by the lab agent pack's tools/apply-pack.sh.
+spec-writer:  day56-spec-format deadline-rules complaint-taxonomy
+data-forger:  synthetic-data-rules complaint-taxonomy
+builder:      deadline-rules complaint-taxonomy ack-letter-style nai-inference-client
+tester:       eval-harness deadline-rules ack-letter-style complaint-taxonomy
+red-teamer:   pentest-rules-of-engagement
+queue-runner: queue-protocol deadline-rules ack-letter-style complaint-taxonomy eval-harness

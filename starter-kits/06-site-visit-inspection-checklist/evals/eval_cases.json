@@ -1,0 +1,38 @@
+[
+  {
+    "name": "create has 6 items",
+    "method": "POST",
+    "path": "/visits",
+    "body": {
+      "site": "Example Site E",
+      "inspector": "Sam"
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "items.#len": 6,
+      "status": "open"
+    }
+  },
+  {
+    "name": "empty inspector rejected",
+    "method": "POST",
+    "path": "/visits",
+    "body": {
+      "site": "Example Site E",
+      "inspector": ""
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "unknown visit is 404",
+    "method": "GET",
+    "path": "/visits/does-not-exist-999999",
+    "expect_status": 404
+  },
+  {
+    "name": "unknown visit report is 404",
+    "method": "GET",
+    "path": "/visits/does-not-exist-999999/report",
+    "expect_status": 404
+  }
+]

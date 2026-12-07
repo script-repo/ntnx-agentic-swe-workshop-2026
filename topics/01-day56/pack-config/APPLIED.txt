@@ -1,0 +1,3 @@
+2026-12-07 applied lab-agent-pack 0.1.0; backup: 01-day56-pre-lab-agent-pack-2026-12-07 (moved to ../../backups/)
+2026-12-07 applied lab-agent-pack 0.2.0; backup: 01-day56-pre-lab-agent-pack-2026-12-07-2
+2026-12-07 applied lab-agent-pack 0.3.0; backup: 01-day56-pre-lab-agent-pack-2026-12-07-3

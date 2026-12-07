@@ -1,0 +1,148 @@
+{
+  "format": 1,
+  "note": "Pinned sources for the files under vendor/. Facilitator-only: attendees never fetch anything. Run tools/fetch-vendor.sh verify (offline) or refresh (needs internet) before the event. Files are copied verbatim at the pinned commit; nothing is edited.",
+  "sources": [
+    {
+      "name": "impeccable",
+      "url": "https://github.com/pbakaus/impeccable.git",
+      "commit": "b49177d32788f2dc585c42831d845dacf1ebed2c",
+      "license": "Apache-2.0",
+      "credit": "Paul Bakaus (Impeccable). Started from Anthropic's frontend-design skill.",
+      "paths": [
+        "LICENSE",
+        "NOTICE.md",
+        "skill/reference/adapt.md",
+        "skill/reference/audit.md",
+        "skill/reference/bolder.md",
+        "skill/reference/clarify.md",
+        "skill/reference/colorize.md",
+        "skill/reference/craft-floor.md",
+        "skill/reference/critique-rubric.md",
+        "skill/reference/distill.md",
+        "skill/reference/foundations.md",
+        "skill/reference/harden.md",
+        "skill/reference/layout.md",
+        "skill/reference/onboard.md",
+        "skill/reference/polish.md",
+        "skill/reference/quieter.md",
+        "skill/reference/shape.md",
+        "skill/reference/typeset.md"
+      ],
+      "left_out": "The CLI, detection engine, hooks, live overlay, critique.md (needs a browser and sub-agents), native-platform references (ios/android) and the SKILL entry file. Text that tells the reader to run those tools is reading material only."
+    },
+    {
+      "name": "emilkowalski-skills",
+      "url": "https://github.com/emilkowalski/skills.git",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "license": "MIT",
+      "credit": "Emil Kowalski",
+      "paths": [
+        "LICENSE",
+        "ui-cheatsheet.md",
+        "performance-cheatsheet.md",
+        "skills/break-ui/SKILL.md",
+        "skills/break-ui/CATALOG.md",
+        "skills/review-animations/SKILL.md",
+        "skills/review-animations/STANDARDS.md",
+        "skills/animation-performance/SKILL.md",
+        "skills/mobile-native/SKILL.md"
+      ],
+      "left_out": "Swift, Expo, Sonner, prototype and taste-learning skills (other stacks or workflows)."
+    },
+    {
+      "name": "mengto-skills",
+      "url": "https://github.com/MengTo/skills.git",
+      "commit": "3cc93458c4949c39a04e938ea7892a1d6d3d40bf",
+      "license": "MIT",
+      "credit": "Meng To",
+      "paths": [
+        "LICENSE",
+        "agent-skills/ui/no-ai-design-slop/SKILL.md",
+        "agent-skills/ui/no-ai-design-slop/REFERENCES.md",
+        "agent-skills/ui/audit-ai-design-slop/SKILL.md",
+        "agent-skills/ui/audit-ai-design-slop/REFERENCES.md",
+        "agent-skills/illustration/illustration-flat/SKILL.md",
+        "agent-skills/illustration/illustration-flat/references/craft.md",
+        "agent-skills/illustration/illustration-flat/style.json",
+        "agent-skills/illustration/illustration-isometric-mono/SKILL.md",
+        "agent-skills/illustration/illustration-isometric-mono/references/craft.md",
+        "agent-skills/illustration/illustration-isometric-mono/style.json"
+      ],
+      "left_out": "Node scripts (render, lint, kits), demos, preview images, SVG examples and the 3D skills."
+    },
+    {
+      "name": "stageshow",
+      "url": "https://github.com/benjitaylor/skills.git",
+      "commit": "802057409787133703c56001080169e347305572",
+      "license": "MIT (code and guidance only)",
+      "credit": "Benji Taylor (Stageshow)",
+      "paths": [
+        "stageshow/LICENSE",
+        "stageshow/NOTICE.md",
+        "stageshow/SKILL.md",
+        "stageshow/README.md"
+      ],
+      "left_out": "The React kit, examples, app icons and brand marks. Stageshow's own notice says the icons and brand marks are NOT MIT; they are not included and must not be copied."
+    },
+    {
+      "name": "open-design",
+      "url": "https://github.com/nexu-io/open-design.git",
+      "commit": "07258801b9e4ae80553816bb1606af7aa9a63dff",
+      "license": "Apache-2.0",
+      "credit": "Open Design contributors (nexu-io)",
+      "paths": [
+        "LICENSE",
+        "design-systems/clean/DESIGN.md",
+        "design-systems/clean/USAGE.md",
+        "design-systems/clean/manifest.json",
+        "design-systems/clean/tokens.css",
+        "design-systems/minimal/DESIGN.md",
+        "design-systems/minimal/USAGE.md",
+        "design-systems/minimal/manifest.json",
+        "design-systems/minimal/tokens.css",
+        "design-systems/professional/DESIGN.md",
+        "design-systems/professional/USAGE.md",
+        "design-systems/professional/manifest.json",
+        "design-systems/professional/tokens.css",
+        "design-systems/dashboard/DESIGN.md",
+        "design-systems/dashboard/USAGE.md",
+        "design-systems/dashboard/manifest.json",
+        "design-systems/dashboard/tokens.css",
+        "design-systems/friendly/DESIGN.md",
+        "design-systems/friendly/USAGE.md",
+        "design-systems/friendly/manifest.json",
+        "design-systems/friendly/tokens.css"
+      ],
+      "left_out": "The other ~145 packages (many are named after companies and products), the desktop and cloud app, previews, Tailwind files and generated artifacts."
+    },
+    {
+      "name": "agency-agents",
+      "url": "https://github.com/msitarzewski/agency-agents.git",
+      "commit": "b37b5bb33b78f2c1d6567d98e25ca818e3259219",
+      "license": "MIT",
+      "credit": "AgentLand Contributors (agency-agents)",
+      "paths": [
+        "LICENSE",
+        "design/design-ui-finish-gate-reviewer.md",
+        "engineering/engineering-minimal-change-engineer.md"
+      ],
+      "left_out": "The other ~190 persona files, including the QA personas that depend on Playwright screenshots. The finish-gate persona names an outside reference site; agents here have web access off, so that part is unusable."
+    }
+  ],
+  "optional_clones": [
+    {
+      "name": "open-code-review",
+      "url": "https://github.com/alibaba/open-code-review.git",
+      "commit": "1d7cc448200eebe3fb710834c0e7b8d04b63f77b",
+      "license": "Apache-2.0",
+      "why": "Reference only. Its `ocr` CLI needs a configured model endpoint and Git 2.41 or newer; not wired into any agent. Its finding fields and review habits are already adapted in lab-code-review."
+    },
+    {
+      "name": "safeagents",
+      "url": "https://github.com/huggingface/safeagents.git",
+      "commit": "d3f2b35f69cf283aa566cd0ec3e54a9dcd77be70",
+      "license": "Apache-2.0",
+      "why": "Reference only. A local proxy that blocks risky tool calls between a harness and its model server. Evaluated privately by the owner (offline, loopback only) but would change the model endpoint attendees use, so it is not wired in."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+[
+  {
+    "name": "create deal returns submitted",
+    "method": "POST",
+    "path": "/deals",
+    "body": {
+      "partner": "Example Partner E",
+      "title": "Eval deal",
+      "value": 10
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "status": "submitted"
+    }
+  },
+  {
+    "name": "missing partner rejected",
+    "method": "POST",
+    "path": "/deals",
+    "body": {
+      "title": "Eval deal",
+      "value": 10
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "negative value rejected",
+    "method": "POST",
+    "path": "/deals",
+    "body": {
+      "partner": "Example Partner E",
+      "title": "Eval deal",
+      "value": -1
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "summary shape",
+    "method": "GET",
+    "path": "/deals/summary",
+    "expect_status": 200,
+    "expect_json": {
+      "submitted#type": "int"
+    }
+  },
+  {
+    "name": "unknown id is 404",
+    "method": "PATCH",
+    "path": "/deals/does-not-exist-999999",
+    "body": {
+      "status": "in_review"
+    },
+    "expect_status": 404
+  }
+]

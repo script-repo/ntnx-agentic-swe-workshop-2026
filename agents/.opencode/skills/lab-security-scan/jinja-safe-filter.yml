@@ -1,0 +1,9 @@
+# Generic-pattern rule for Jinja templates (|safe on variables). Run with the same command, pointing at templates/.
+rules:
+  - id: lab-jinja-safe-filter
+    languages: [generic]
+    severity: WARNING
+    message: "'|safe' disables escaping. Never use it on model output or user text."
+    paths:
+      include: ["*.html", "*.j2", "*.jinja"]
+    pattern-regex: \{\{[^}]*\|\s*safe[^}]*\}\}

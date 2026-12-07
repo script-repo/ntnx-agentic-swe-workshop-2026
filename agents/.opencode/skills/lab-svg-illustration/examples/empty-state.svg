@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="t">
+  <title id="t">An empty tray with one blank page and a small check mark</title>
+  <!-- palette: ink #1B3A5C, accent #1F8A70, soft #E4EAF2. To re-colour, replace these three values everywhere -->
+  <ellipse cx="240" cy="304" rx="150" ry="16" fill="#E4EAF2"/>
+  <rect x="120" y="188" width="240" height="110" rx="16" fill="#1B3A5C"/>
+  <path d="M120 218h72l16 28h64l16-28h72" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  <rect x="170" y="86" width="140" height="130" rx="10" fill="#FFFFFF" stroke="#1B3A5C" stroke-width="4"/>
+  <path d="M194 118h92M194 142h92M194 166h56" fill="none" stroke="#E4EAF2" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="318" cy="96" r="26" fill="#1F8A70"/>
+  <path d="M306 96l9 9 15-17" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 150l8-8M96 142l8 8M392 232l7-7M392 225l7 7" fill="none" stroke="#1F8A70" stroke-width="3" stroke-linecap="round"/>
+</svg>

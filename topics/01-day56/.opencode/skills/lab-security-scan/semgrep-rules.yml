@@ -1,0 +1,82 @@
+# Offline Semgrep rules for workshop apps (Python / FastAPI / Jinja2).
+# Run: semgrep scan --config .opencode/skills/lab-security-scan/semgrep-rules.yml --metrics=off --error app/
+# Written for this lab pack (original). Keep rules few and high-signal.
+rules:
+  - id: lab-hardcoded-secret
+    languages: [python]
+    severity: ERROR
+    message: Possible hard-coded secret. Read keys from environment variables only.
+    patterns:
+      - pattern-either:
+          - pattern: $KEY = "..."
+          - pattern: $OBJ.$KEY = "..."
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i).*(api_?key|secret|token|password|passwd).*
+      - pattern-not: $KEY = ""
+  - id: lab-tls-verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: TLS verification disabled. Use the CA bundle from the environment instead of verify=False.
+    pattern-either:
+      - pattern: httpx.$F(..., verify=False, ...)
+      - pattern: httpx.Client(..., verify=False, ...)
+      - pattern: requests.$F(..., verify=False, ...)
+  - id: lab-sql-string-build
+    languages: [python]
+    severity: ERROR
+    message: SQL built from strings. Use parameters (cursor.execute(sql, params)).
+    pattern-either:
+      - pattern: $C.execute(f"...", ...)
+      - pattern: $C.execute("..." % $X, ...)
+      - pattern: $C.execute("..." + $X, ...)
+      - pattern: $C.execute("...".format(...), ...)
+  - id: lab-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess with shell=True. Pass an argument list instead.
+    pattern: subprocess.$F(..., shell=True, ...)
+  - id: lab-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval/exec on dynamic input.
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: exec($X)
+  - id: lab-jinja-autoescape-off
+    languages: [python]
+    severity: WARNING
+    message: Jinja2 autoescape disabled. Model output and user text must be escaped.
+    pattern-either:
+      - pattern: jinja2.Environment(..., autoescape=False, ...)
+      - pattern: Environment(..., autoescape=False, ...)
+  - id: lab-markup-unescaped
+    languages: [python]
+    severity: WARNING
+    message: Markup()/HTMLResponse built from a variable. Escape model output before rendering.
+    pattern-either:
+      - pattern: Markup($X)
+      - pattern: markupsafe.Markup($X)
+      - pattern: HTMLResponse(f"...")
+  - id: lab-log-request-body
+    languages: [python]
+    severity: WARNING
+    message: Logging what looks like full user text or a key. Log ids and lengths, not content.
+    patterns:
+      - pattern-either:
+          - pattern: $LOG.$LVL(..., $X, ...)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^(text|complaint_text|request_body|prompt|api_key|token|password)$
+      - metavariable-regex:
+          metavariable: $LOG
+          regex: (?i)^(log|logger|logging|_log|_logger)$
+  - id: lab-print-user-text
+    languages: [python]
+    severity: WARNING
+    message: Printing what looks like full user text or a key. Print ids and lengths, not content.
+    patterns:
+      - pattern: print(..., $X, ...)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i)^(text|complaint_text|request_body|prompt|api_key|token|password)$

@@ -1,0 +1,9 @@
+.git
+.venv
+.opencode
+compat
+deploy
+findings
+queue
+evals/reports
+**/__pycache__

@@ -1,0 +1,84 @@
+# Used only by install-vm-tools.sh to fill the kubeconform schema cache, so agents can validate offline.
+# One minimal object per common kind. Not deployed anywhere.
+apiVersion: v1
+kind: Namespace
+metadata: {name: prewarm}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: prewarm}
+data: {k: v}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: prewarm}
+type: Opaque
+---
+apiVersion: v1
+kind: Service
+metadata: {name: prewarm}
+spec: {ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: prewarm}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: prewarm}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: prewarm}
+spec:
+  selector: {matchLabels: {app: prewarm}}
+  template:
+    metadata: {labels: {app: prewarm}}
+    spec: {containers: [{name: c, image: prewarm}]}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: prewarm}
+spec:
+  serviceName: prewarm
+  selector: {matchLabels: {app: prewarm}}
+  template:
+    metadata: {labels: {app: prewarm}}
+    spec: {containers: [{name: c, image: prewarm}]}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: prewarm}
+spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: prewarm}]}}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: prewarm}
+spec: {schedule: "0 * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: Never, containers: [{name: c, image: prewarm}]}}}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: prewarm}
+spec: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: prewarm}
+spec: {podSelector: {}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: prewarm}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: prewarm}, maxReplicas: 2}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: prewarm}
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: prewarm}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: prewarm}
+subjects: []

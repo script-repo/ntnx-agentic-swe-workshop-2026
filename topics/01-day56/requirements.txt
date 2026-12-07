@@ -1,0 +1,4 @@
+# Lab 0 needs nothing beyond the standard library.
+# Lab 2: the builder adds fastapi, uvicorn, jinja2, httpx, python-multipart here.
+# [VERIFY] pin versions that your PyPI mirror provides.
+pytest

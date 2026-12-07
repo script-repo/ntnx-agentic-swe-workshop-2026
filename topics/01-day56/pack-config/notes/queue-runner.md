@@ -1,0 +1,1 @@
+Queue protocol skill: `queue-protocol` (ticket format, allowed paths, Result format `Status: DONE | BLOCKED: <reason>`; this pack adds `PARTIAL`). Never guess on deadline or letter rules: `deadline-rules`, `ack-letter-style`.

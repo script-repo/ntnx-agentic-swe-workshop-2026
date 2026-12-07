@@ -1,0 +1,63 @@
+[
+  {
+    "name": "down is P1",
+    "method": "POST",
+    "path": "/tickets",
+    "body": {
+      "title": "Service is down",
+      "body": ""
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "priority": "P1"
+    }
+  },
+  {
+    "name": "download is not down",
+    "method": "POST",
+    "path": "/tickets",
+    "body": {
+      "title": "Cannot download report",
+      "body": ""
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "priority": "P3"
+    }
+  },
+  {
+    "name": "error is P2",
+    "method": "POST",
+    "path": "/tickets",
+    "body": {
+      "title": "Login error",
+      "body": ""
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "priority": "P2"
+    }
+  },
+  {
+    "name": "outage in body is P1",
+    "method": "POST",
+    "path": "/tickets",
+    "body": {
+      "title": "Help",
+      "body": "There is an outage"
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "priority": "P1"
+    }
+  },
+  {
+    "name": "missing title rejected",
+    "method": "POST",
+    "path": "/tickets",
+    "body": {
+      "body": "x"
+    },
+    "expect_status": 400
+  }
+]

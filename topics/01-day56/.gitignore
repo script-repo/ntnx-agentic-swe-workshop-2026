@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.db
+.env
+.day56.env
+.pytest_cache/
+queue/runs/

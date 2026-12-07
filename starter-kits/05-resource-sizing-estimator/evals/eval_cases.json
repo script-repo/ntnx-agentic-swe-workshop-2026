@@ -1,0 +1,84 @@
+[
+  {
+    "name": "no headroom totals",
+    "method": "POST",
+    "path": "/estimates",
+    "body": {
+      "name": "E1",
+      "vms": 10,
+      "vcpu_per_vm": 4,
+      "ram_gb_per_vm": 16,
+      "storage_gb_per_vm": 100,
+      "headroom_percent": 0
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "totals.vcpu": 40,
+      "totals.ram_gb": 160,
+      "totals.storage_gb": 1000
+    }
+  },
+  {
+    "name": "20 percent headroom",
+    "method": "POST",
+    "path": "/estimates",
+    "body": {
+      "name": "E2",
+      "vms": 10,
+      "vcpu_per_vm": 4,
+      "ram_gb_per_vm": 16,
+      "storage_gb_per_vm": 100,
+      "headroom_percent": 20
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "totals.vcpu": 48,
+      "totals.ram_gb": 192,
+      "totals.storage_gb": 1200
+    }
+  },
+  {
+    "name": "rounds up",
+    "method": "POST",
+    "path": "/estimates",
+    "body": {
+      "name": "E3",
+      "vms": 1,
+      "vcpu_per_vm": 1,
+      "ram_gb_per_vm": 1,
+      "storage_gb_per_vm": 1,
+      "headroom_percent": 10
+    },
+    "expect_status": 201,
+    "expect_json": {
+      "totals.vcpu": 2
+    }
+  },
+  {
+    "name": "zero vms rejected",
+    "method": "POST",
+    "path": "/estimates",
+    "body": {
+      "name": "E4",
+      "vms": 0,
+      "vcpu_per_vm": 1,
+      "ram_gb_per_vm": 1,
+      "storage_gb_per_vm": 1
+    },
+    "expect_status": 400
+  },
+  {
+    "name": "headroom over 100 rejected",
+    "method": "POST",
+    "path": "/estimates",
+    "body": {
+      "name": "E5",
+      "vms": 1,
+      "vcpu_per_vm": 1,
+      "ram_gb_per_vm": 1,
+      "storage_gb_per_vm": 1,
+      "headroom_percent": 101
+    },
+    "expect_status": 400
+  }
+]
