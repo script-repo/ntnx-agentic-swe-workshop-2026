@@ -5,6 +5,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cp="${1:?checkpoint name, e.g. cp2-mvp}"
+if [ "$cp" = cp1-spec ]; then
+  for f in problem.md spec.md; do
+    if [ -e "$f" ]; then
+      echo "$f already exists; review checkpoints/cp1-spec/$f manually. No files changed." >&2
+      exit 1
+    fi
+  done
+  cp checkpoints/cp1-spec/problem.md checkpoints/cp1-spec/spec.md .
+  echo "Checkpoint draft copied. Spec Owner reviews both files and signs off; Pipeline Owner then commits and pushes as in Lab 1."
+  exit 0
+fi
 git switch -q main
 git pull -q --rebase origin main
 git fetch -q origin "$cp"

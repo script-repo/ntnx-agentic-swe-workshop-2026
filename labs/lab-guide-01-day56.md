@@ -387,7 +387,7 @@ git add problem.md spec.md && git commit -m "Lab 1: problem and spec agreed" && 
 ```bash
 scripts/catch-up.sh cp1-spec
 ```
-This copies the facilitator's `problem.md` and `spec.md` onto your `main` (it never touches `deploy/`). Read them together for 2 minutes so everyone knows the 5 stories.
+This copies the bundled draft `problem.md` and `spec.md` locally if neither exists. It does not touch deployment files or push. Read both, add the Spec Owner’s initials and time, then complete Step 1.6. If either file already exists, review the matching checkpoint under `checkpoints/cp1-spec/` manually.
 
 ---
 
