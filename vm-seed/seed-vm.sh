@@ -155,6 +155,11 @@ note "endpoint settings: $([ "${#placeholders[@]}" -eq 0 ] && echo "all provided
 say "1/7 base tools"
 miss=0; for c in git curl tar sha256sum python3; do if command -v "$c" >/dev/null 2>&1; then note "ok       $c"; else note "MISSING  $c"; miss=1; fi; done
 [ "$miss" = 0 ] || { echo "Install the missing tools (for example: sudo apt install git curl tar coreutils python3) and re-run." >&2; exit 1; }
+if command -v gh >/dev/null 2>&1; then note "ok       gh"
+elif [ "$DRY" = 1 ]; then note "[dry-run] would install gh (apt/dnf via sudo -n)"
+elif [ "$(id -u)" = 0 ] && { apt-get update -qq && apt-get install -y -qq gh || dnf install -y -q gh; }; then note "installed gh"
+elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null && { sudo -n apt-get update -qq && sudo -n apt-get install -y -qq gh || sudo -n dnf install -y -q gh; }; then note "installed gh"
+else echo "gh is required before the lab. Install it (sudo apt-get install -y gh) and re-run." >&2; exit 1; fi
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' || { echo "python3 >= 3.10 is required." >&2; exit 1; }
 if python3 -c 'import yaml' 2>/dev/null; then note "ok       PyYAML"
 elif [ "$DRY" = 1 ]; then note "[dry-run] would install PyYAML (pip --user, or apt/dnf python3-yaml via sudo -n)"

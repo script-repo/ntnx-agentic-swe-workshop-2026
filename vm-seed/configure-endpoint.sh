@@ -299,17 +299,41 @@ if [ "${#placeholders[@]}" -gt 0 ]; then
 fi
 
 snippet_begin="# >>> workshop endpoint (managed by vm-seed/seed-vm.sh) >>>"
+snippet_end="# <<< workshop endpoint <<<"
+# shellcheck disable=SC2016
+workshop_snippet() {
+  printf '%s\n' \
+    "$snippet_begin" \
+    '[ -f "$HOME/.config/workshop/endpoint.env" ] && { set -a; . "$HOME/.config/workshop/endpoint.env"; set +a; }' \
+    'if [ -f "$HOME/.config/workshop/seed.conf" ]; then GRP="$(sed -n "s/^TEAM='\''\\(.*\\)'\''\$/\\1/p" "$HOME/.config/workshop/seed.conf")"; [ -n "$GRP" ] && export GRP; fi' \
+    'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac' \
+    "$snippet_end"
+}
 if [ "$BASHRC" = 0 ]; then
   :
-elif [ -f "$HOME/.bashrc" ] && grep -qF "$snippet_begin" "$HOME/.bashrc"; then say "your .bashrc already loads the endpoint settings"
-elif [ "$DRY" = 1 ]; then say "[dry-run] would add a guarded block to ~/.bashrc (loads endpoint.env, adds ~/.local/bin to PATH)"
+elif [ "$DRY" = 1 ]; then say "[dry-run] would write the workshop block in ~/.bashrc (endpoint.env, GRP from seed.conf, ~/.local/bin on PATH)"
+elif [ -f "$HOME/.bashrc" ] && grep -qF "$snippet_begin" "$HOME/.bashrc"; then
+  python3 - "$HOME/.bashrc" "$snippet_begin" "$snippet_end" <<'PY'
+import pathlib, sys
+path, begin, end = sys.argv[1:]
+lines = pathlib.Path(path).read_text().splitlines()
+out, skip = [], False
+for line in lines:
+    if line == begin:
+        skip = True
+        continue
+    if skip and line == end:
+        skip = False
+        continue
+    if not skip:
+        out.append(line)
+pathlib.Path(path).write_text("\n".join(out).rstrip("\n") + "\n")
+PY
+  { echo; workshop_snippet; } >> "$HOME/.bashrc"
+  say "refreshed the workshop block in ~/.bashrc (terminals get NAI_*, GRP and PATH)"
 else
-  # shellcheck disable=SC2016
-  { echo; echo "$snippet_begin"
-    echo '[ -f "$HOME/.config/workshop/endpoint.env" ] && { set -a; . "$HOME/.config/workshop/endpoint.env"; set +a; }'
-    echo 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac'
-    echo "# <<< workshop endpoint <<<"; } >> "$HOME/.bashrc"
-  say "added a guarded block to ~/.bashrc (terminals in OpenCode/code-server get NAI_* and PATH)"
+  { echo; workshop_snippet; } >> "$HOME/.bashrc"
+  say "added a guarded block to ~/.bashrc (terminals in OpenCode/code-server get NAI_*, GRP and PATH)"
 fi
 
 if [ "$RESTART" = 1 ] && [ "$DRY" = 0 ]; then

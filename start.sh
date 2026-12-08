@@ -185,15 +185,14 @@ fi
 
 ( cd "$work"
   git init -q -b main
+  git config user.name "${GIT_AUTHOR_NAME:-workshop}"
+  git config user.email "${GIT_AUTHOR_EMAIL:-workshop@localhost}"
   git add -A
-  git -c user.name="${GIT_AUTHOR_NAME:-$(git config user.name 2>/dev/null || echo workshop)}" \
-      -c user.email="${GIT_AUTHOR_EMAIL:-$(git config user.email 2>/dev/null || echo workshop@localhost)}" \
-      commit -q -m "stage $topic_name for $TEAM_SEL (pack $pack_ver)"
-  git remote add origin "git@github.com:$ORG_LC/$slug-$TEAM_SEL.git" )
+  git commit -q -m "stage $topic_name for $TEAM_SEL (pack $pack_ver)" )
 mv "$work" "$dest"
 echo
 echo "Staged: $dest"
-echo "Git: fresh repo on 'main'; origin -> git@github.com:$ORG_LC/$slug-$TEAM_SEL.git (nothing pushed; create that repo first)."
+echo "Git: fresh repo on 'main', no remote yet. Lab 0 connects it with gh repo create."
 echo
 echo "Next:"
 echo "  cd $dest"

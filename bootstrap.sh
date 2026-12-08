@@ -40,19 +40,19 @@ say() { echo "[bootstrap] $*"; }
 [ "$(id -u)" != 0 ] || say "WARNING: running as root. Workspaces and services will belong to root; a normal lab user is recommended."
 
 # ---- dependencies: git, curl, tar (+ coreutils sha256sum, python3 checked later by seed-vm.sh) --------------------------------
-missing=(); for c in git curl tar sha256sum python3; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
+missing=(); for c in git curl tar sha256sum python3 gh; do command -v "$c" >/dev/null 2>&1 || missing+=("$c"); done
 if [ "${#missing[@]}" -gt 0 ]; then
   say "missing tools: ${missing[*]}"
   sudo_cmd=""; if [ "$(id -u)" = 0 ]; then sudo_cmd="env"; elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then sudo_cmd="sudo -n"; fi
   if [ -z "$sudo_cmd" ]; then
     echo "Cannot install them automatically (no root and no passwordless sudo). Ask an admin to run, for example:" >&2
-    echo "    sudo apt-get install -y git curl tar coreutils python3 python3-venv python3-yaml     (Debian/Ubuntu)" >&2
-    echo "    sudo dnf install -y git curl tar coreutils python3 python3-pyyaml                    (RHEL/Fedora)" >&2
+    echo "    sudo apt-get install -y git curl tar coreutils python3 python3-venv python3-yaml gh     (Debian/Ubuntu)" >&2
+    echo "    sudo dnf install -y git curl tar coreutils python3 python3-pyyaml gh               (RHEL/Fedora)" >&2
     exit 1
   fi
   if [ "$DRY" = 1 ]; then say "[dry-run] would install: ${missing[*]} via $sudo_cmd apt-get/dnf"
-  elif command -v apt-get >/dev/null 2>&1; then $sudo_cmd apt-get update -qq </dev/null && $sudo_cmd apt-get install -y -qq git curl tar coreutils python3 python3-venv python3-yaml </dev/null
-  elif command -v dnf >/dev/null 2>&1; then $sudo_cmd dnf install -y -q git curl tar coreutils python3 python3-pyyaml </dev/null
+  elif command -v apt-get >/dev/null 2>&1; then $sudo_cmd apt-get update -qq </dev/null && $sudo_cmd apt-get install -y -qq git curl tar coreutils python3 python3-venv python3-yaml gh </dev/null
+  elif command -v dnf >/dev/null 2>&1; then $sudo_cmd dnf install -y -q git curl tar coreutils python3 python3-pyyaml gh </dev/null
   else echo "No apt-get or dnf found: install ${missing[*]} manually and re-run." >&2; exit 1; fi
 fi
 

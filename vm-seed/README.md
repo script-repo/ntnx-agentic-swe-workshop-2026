@@ -24,7 +24,7 @@ It is idempotent: re-running updates the clone (fast-forward only; a dirty check
 | Option / env | Default | Meaning |
 |---|---|---|
 | `--team grpNN` | from hostname (`app-grp-02` -> `grp02`), else `$TEAM`, else `grp01` | team seat |
-| `--org NAME` / `GITHUB_ORG` | `workshop-org` | owner used for the staged team repo's `origin` (nothing is pushed) |
+| `--org NAME` / `GITHUB_ORG` | `workshop-org` | written into the staged deploy files. The git remote is added in Lab 0, not by the seed |
 | `--topics LIST` | `01` | `01`, `all`, `none`, or e.g. `01,04` (numbers or slugs). Topics 02-06 are scaffolds |
 | `--default-topic N` | first topic | the folder OpenCode opens in |
 | `--oc-host/--oc-port` | `0.0.0.0` / `4096` | OpenCode web bind |
