@@ -58,6 +58,8 @@ jobs:
         with:
           context: .
           push: true
+          provenance: false
+          sbom: false
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.tag }}
             APP_BUILD_NUMBER=${{ github.run_number }}
@@ -71,7 +73,7 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -eu
-          container="$(docker run --detach --publish 127.0.0.1::8000 "$IMAGE")"
+          container="$(docker run --detach --tmpfs /data:uid=10001,gid=10001,mode=0700 --publish 127.0.0.1::8000 "$IMAGE")"
           trap 'docker rm --force "$container" >/dev/null' EXIT
           address="$(docker port "$container" 8000/tcp)"
           build="$RUN_NUMBER"

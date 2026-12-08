@@ -19,6 +19,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
+        fsGroup: 10001
       containers:
         - name: app
           image: ghcr.io/__GITHUB_ORG__/agentic-workshop-__GRP__:placeholder   # overlays set the real tag
