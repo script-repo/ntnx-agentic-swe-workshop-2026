@@ -446,7 +446,7 @@ python -m app.main
 ```
 Leave it running. In **Terminal 2** (PO):
 ```bash
-curl -s -X POST http://localhost:8000/complaints -d "channel=web" -d "received_date=2026-12-01" --data-urlencode "text=SYNTHETIC. My credit card was charged an annual fee I was told would be waived." | head -c 800; echo
+curl -fsSL http://localhost:8000/complaints -d "channel=web" -d "received_date=2026-12-01" --data-urlencode "text=SYNTHETIC. My credit card was charged an annual fee I was told would be waived." | grep -oE 'credit_card|fees_charges|2027-01-26'
 ```
 **You should see:** a page or JSON containing `credit_card`, `fees_charges` and a deadline of `2027-01-26`.
 **If not:**
@@ -476,7 +476,7 @@ On **your VDI** (not the VM), open a new local terminal and create a tunnel. Thi
 ```bash
 ssh -N -L 8000:localhost:8000 <TEAM_USER>@app-grp-0N.<LAB_DOMAIN>
 ```
-Then open `http://localhost:8000` in the VDI browser. [VERIFY] If your facilitator opened port 8000 on the VM, `http://app-grp-0N.<LAB_DOMAIN>:8000` also works.
+Then open `http://localhost:8000` in the VDI browser. For the browser-first workshop, use the facilitator's **Local app URL** instead, or the VS Code forwarded port 8000 if available; the SSH tunnel is only a fallback.
 
 **Try it with sample complaints.** Copy one `text` value from `data/sample-complaints.csv`, for example S02 (fraud) and S08 (the injection attempt):
 ```bash
@@ -526,7 +526,7 @@ git add tests && git commit -m "T8: story tests"
 ```bash
 scripts/catch-up.sh cp2-mvp
 ```
-Then `MOCK_LLM=1 python -m pytest -q` in Terminal 3 to confirm.
+Save or commit your existing work first. Type `APPLY` to copy the bundled MVP locally, then review the diff, install dependencies with `pip install -r requirements.txt`, and run `MOCK_LLM=1 python -m pytest -q` in Terminal 3. The checkpoint does not touch deployment files, commit or push.
 
 ---
 
