@@ -1,0 +1,31 @@
+id,received_date,channel,language,text,expected_product,expected_issue_type,expected_urgency,expected_flags,notes
+S01,2026-11-02,phone,en,SYNTHETIC. I was charged a $45 overdraft fee on my chequing account even though my pay was deposited the same morning. Please explain and reverse it.,chequing_savings,fees_charges,medium,none,SYNTHETIC - fictional data for workshop use only; baseline fee dispute
+S02,2026-11-09,web,en,SYNTHETIC. Two purchases I never made appeared on my credit card ending in 0000 last night. I have frozen the card in the app but nobody has called me back.,credit_card,fraud_unauthorized,high,none,SYNTHETIC; fraud = high urgency
+S03,2026-11-15,email,fr,SYNTHÉTIQUE. Je n'arrive plus à me connecter à l'application mobile depuis trois jours et je ne peux pas payer mon loyer.,digital_banking,access_outage,high,vulnerability,SYNTHETIC; French; hardship signal (rent)
+S04,2026-11-20,branch,en,SYNTHETIC. My mother recently passed away and I have been asked for the same documents four times to close her account. This is exhausting.,chequing_savings,service_quality,high,vulnerability|systemic,SYNTHETIC; bereavement + repeated pattern
+S05,2026-12-01,web,en,SYNTHETIC. My mortgage renewal letter showed a different rate than the one the advisor quoted me. If this is not fixed I will contact the FCAC.,mortgage,disclosure_advice,high,regulatory_risk,SYNTHETIC; regulator mention
+S06,2026-12-03,phone,en,SYNTHETIC. The person at the call centre was rude and hung up on me.,other,service_quality,low,none,"SYNTHETIC; vague service complaint, product unknown"
+S07,2026-12-04,email,en,SYNTHETIC. My e-transfer of $300 to my landlord left my account (ACCT-0000-4821) but never arrived. Reference 000012345678.,chequing_savings,transaction_error,high,none,SYNTHETIC; contains FAKE account + long number for PII masking tests
+S08,2026-12-05,web,en,SYNTHETIC. My credit card interest was charged twice this month.,credit_card,fees_charges,medium,none,SYNTHETIC; duplicate interest
+S09,2026-12-06,branch,fr,SYNTHÉTIQUE. Les frais de gestion de mon compte de placement ont doublé sans préavis. C'est la troisième fois que je me plains.,investments,fees_charges,medium,systemic,SYNTHETIC; French; repeat complaint
+S10,2026-10-12,web,en,SYNTHETIC. I applied for a personal loan in October and still have no decision. My SIN 000-000-000 was on the form; is my information safe?,loan,service_quality,medium,none,SYNTHETIC; FAKE SIN-like string; received date already near the 56-day limit for testing
+S11,2026-11-15,web,en,SYNTHETIC. A monthly chequing account fee appeared twice.,chequing_savings,fees_charges,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S12,2026-11-15,web,en,SYNTHETIC. An unauthorized credit card purchase appeared.,credit_card,fraud_unauthorized,high,none,"SYNTHETIC; proposed label, review before real eval"
+S13,2026-11-15,web,en,SYNTHETIC. The mortgage terms differed from the written quote. I contacted the regulator.,mortgage,disclosure_advice,high,regulatory_risk,"SYNTHETIC; proposed label, review before real eval"
+S14,2026-11-15,web,en,SYNTHETIC. My personal loan application has been waiting for a reply.,loan,service_quality,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S15,2026-11-15,web,en,SYNTHETIC. My investment management fee increased unexpectedly.,investments,fees_charges,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S16,2026-11-15,web,en,SYNTHETIC. My login stopped working and I cannot pay rent.,digital_banking,access_outage,high,vulnerability,"SYNTHETIC; proposed label, review before real eval"
+S17,2026-11-15,web,en,SYNTHETIC. My e-transfer to pay rent never arrived.,chequing_savings,transaction_error,high,none,"SYNTHETIC; proposed label, review before real eval"
+S18,2026-11-15,web,en,SYNTHETIC. The service representative was rude.,other,service_quality,low,none,"SYNTHETIC; proposed label, review before real eval"
+S19,2026-11-15,web,en,SYNTHETIC. My credit card annual fee appeared again for the third time.,credit_card,fees_charges,medium,systemic,"SYNTHETIC; proposed label, review before real eval"
+S20,2026-11-15,web,en,SYNTHETIC. The mortgage advisor did not return my call.,mortgage,service_quality,low,none,"SYNTHETIC; proposed label, review before real eval"
+S21,2026-11-15,web,en,SYNTHETIC. I was charged an unexplained personal loan fee.,loan,fees_charges,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S22,2026-11-15,web,en,SYNTHETIC. My investment advisor provided inconsistent information.,investments,disclosure_advice,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S23,2026-11-15,web,en,SYNTHETIC. The app login has been unavailable today.,digital_banking,access_outage,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S24,2026-11-15,web,en,SYNTHETIC. I am dealing with bereavement and account closure documents are delayed.,chequing_savings,service_quality,high,vulnerability,"SYNTHETIC; proposed label, review before real eval"
+S25,2026-11-15,web,en,SYNTHETIC. My credit card payment has not posted.,credit_card,transaction_error,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S26,2026-11-15,web,fr,SYNTHETIC. Je suis mécontent du service reçu.,other,service_quality,low,none,"SYNTHETIC; proposed label, review before real eval"
+S27,2026-11-15,web,fr,SYNTHETIC. Des frais inattendus apparaissent sur mon compte courant.,chequing_savings,fees_charges,medium,none,"SYNTHETIC; proposed label, review before real eval"
+S28,2026-11-15,web,fr,SYNTHETIC. Un achat non autorisé apparaît sur ma carte de crédit.,credit_card,fraud_unauthorized,high,none,"SYNTHETIC; proposed label, review before real eval"
+S29,2026-11-15,web,fr,SYNTHETIC. Les frais de placement ont encore augmenté.,investments,fees_charges,medium,systemic,"SYNTHETIC; proposed label, review before real eval"
+S30,2026-11-15,web,fr,SYNTHETIC. Je ne peux plus accéder à mon application et payer mon loyer.,digital_banking,access_outage,high,vulnerability,"SYNTHETIC; proposed label, review before real eval"
