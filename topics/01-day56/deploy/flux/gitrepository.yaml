@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  url: ssh://git@github.com/__GITHUB_ORG__/day56-__GRP__.git
+  url: ssh://git@github.com/__GITHUB_ORG__/agentic-workshop-__GRP__.git
   ref:
     branch: main
   secretRef:

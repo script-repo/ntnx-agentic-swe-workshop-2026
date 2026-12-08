@@ -111,6 +111,7 @@ if [ -z "$MODEL" ]; then
   if [ -z "$MODEL" ] && [ "$DRY" = 1 ]; then MODEL="example-model"; fi
   [ -n "$MODEL" ] || { echo "Need --model (the unified endpoint name the API key is bound to)." >&2; exit 2; }
 fi
+[[ "$ORG" =~ ^[A-Za-z0-9][A-Za-z0-9-]*$ ]] || { echo "Invalid GitHub owner" >&2; exit 2; }
 ORG_LC="$(printf '%s' "$ORG" | tr '[:upper:]' '[:lower:]')"
 
 # ---- destination: never overwrite --------------------------------------------------------------------------------------
@@ -192,11 +193,12 @@ fi
   git config user.name "${GIT_AUTHOR_NAME:-workshop}"
   git config user.email "${GIT_AUTHOR_EMAIL:-workshop@localhost}"
   git add -A
-  git commit -q -m "stage $topic_name for $TEAM_SEL (pack $pack_ver)" )
+  git commit -q -m "stage $topic_name for $TEAM_SEL (pack $pack_ver)"
+  git remote add origin "https://github.com/$ORG_LC/agentic-workshop-$TEAM_SEL.git" )
 mv "$work" "$dest"
 echo
 echo "Staged: $dest"
-echo "Git: fresh repo on 'main', no remote yet. Lab 0 connects it with gh repo create."
+echo "Git: origin -> https://github.com/$ORG_LC/agentic-workshop-$TEAM_SEL.git (not pushed). Publish only the selected scenario; never force-push."
 echo
 echo "Next:"
 echo "  cd $dest"
