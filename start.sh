@@ -183,6 +183,10 @@ if [ "$DRY" = 1 ]; then
   exit 0
 fi
 
+if [ "$slug" = day56 ]; then
+  python3 "$work/scripts/check-build.py" --local
+fi
+
 ( cd "$work"
   git init -q -b main
   git config user.name "${GIT_AUTHOR_NAME:-workshop}"

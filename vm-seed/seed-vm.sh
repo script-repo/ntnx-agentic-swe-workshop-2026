@@ -247,7 +247,7 @@ for t in "${topic_list[@]}"; do
   [ -z "$SEED_TAG" ] || sargs+=(--seed-tag "$SEED_TAG")
   [ "$DRY" = 1 ] && sargs+=(--dry-run)
   echo "  -- $t -> $dest"
-  "$repo/start.sh" "${sargs[@]}" </dev/null 2>&1 | grep -vE '^(Next:|  (cd|export|opencode) |$)' | sed 's/^/     /' || true
+  "$repo/start.sh" "${sargs[@]}" </dev/null 2>&1 | sed -E '/^(Next:|  (cd|export|opencode) |$)/d; s/^/     /'
 done
 
 # ---- 7. services -----------------------------------------------------------------------------------------------------------------------------------------------

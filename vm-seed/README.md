@@ -159,3 +159,22 @@ Pinned **4.149.0** from `github.com/coder/code-server` releases, the self-contai
 
 ## Scanners (optional for attendees)
 `agents/tools/install-vm-tools.sh` installs gitleaks 8.30.1, trivy 0.77.0, kubeconform 0.8.0, shellcheck 0.12.0, semgrep 1.188.0, ruff 0.17.6 (SHA-256-pinned, cross-checked against upstream checksum files where published) and warms offline caches under `/opt/lab-tools`. See `agents/tools/vm-tools.md`.
+
+### Day 56 build check
+
+New Day 56 workspaces automatically start the starter app on a temporary loopback
+port and verify its bottom-left `Local build` badge before saving the workspace.
+The seed does not push or deploy anything, and re-seeding does not change
+an existing team workspace. A fresh team Actions run also verifies the badge
+from the published container.
+
+After the team Dev deployment is reachable, run the same check from its
+staged workspace using the build number and exact image tag in Actions:
+
+```bash
+python3 scripts/check-build.py --url "$DEV_URL" --build 42 \
+  --tag main-a1b2c3d-1796739515 --timeout 300
+```
+
+Use `42.2` for the second attempt at run 42. The check waits for the
+expected badge and tag, so an older pod responding successfully does not pass.

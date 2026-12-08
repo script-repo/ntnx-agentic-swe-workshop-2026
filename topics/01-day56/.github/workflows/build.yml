@@ -63,5 +63,19 @@ jobs:
             APP_BUILD_NUMBER=${{ github.run_number }}
             APP_BUILD_ATTEMPT=${{ github.run_attempt }}
           tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+      - name: Verify the badge in the published image
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          RUN_NUMBER: ${{ github.run_number }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -eu
+          container="$(docker run --detach --publish 127.0.0.1::8000 "$IMAGE")"
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          address="$(docker port "$container" 8000/tcp)"
+          build="$RUN_NUMBER"
+          if [ "$ATTEMPT" -gt 1 ]; then build="$build.$ATTEMPT"; fi
+          python3 scripts/check-build.py --url "http://$address/" --build "$build" --tag "$TAG"
       - name: Summary
         run: echo "Pushed ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"
