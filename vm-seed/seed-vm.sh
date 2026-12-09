@@ -29,6 +29,8 @@
 #   --code-server-password PW   optional; default is --auth none (also env CODE_SERVER_PASSWORD)
 #   --service-mode auto|systemd-user|systemd-system|process|none   (default auto)
 #   --vm-tools auto|yes|no  scanners (trivy/semgrep/...): auto = only if root or `sudo -n` works (default)
+#   --metallb-pool NAME    pool used by staged LoadBalancer services (default: default)
+#   --flux-namespace NAME  namespace of Flux controllers (default: flux-system)
 #   --seed-tag TAG          image seed tag from your facilitator, written into the staged deploy files
 #   --restage               move an existing staged workspace aside (<dir>.bak-<time>) and stage it again
 #   --opencode-archive F / --code-server-archive F   use pre-downloaded release archives (offline VMs)
@@ -48,7 +50,7 @@ CONF="${WORKSHOP_CONFIG_DIR:-$HOME/.config/workshop}"
 
 TEAM_SEL=""; ORG="${GITHUB_ORG:-}"; TOPICS=01; DEFAULT_TOPIC=""; ROOT="${WORKSHOP_DIR:-$HOME/workshop}"
 OC_VER=2.4.5; CS_VER=4.149.0; OC_HOST=0.0.0.0; OC_PORT=4096; CS_HOST=0.0.0.0; CS_PORT=8080
-CS_PW="${CODE_SERVER_PASSWORD:-}"; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; EXT_ARCH=""; NO_EXT=0; NO_CLAUDE=0; CL_ARCH=""; CLEXT_ARCH=""; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""
+CS_PW="${CODE_SERVER_PASSWORD:-}"; OC_PW_IN="${WORKSHOP_OC_PASSWORD:-}"; MODE=auto; VMTOOLS=auto; RESTAGE=0; DRY=0; OC_ARCH=""; CS_ARCH=""; EXT_ARCH=""; NO_EXT=0; NO_CLAUDE=0; CL_ARCH=""; CLEXT_ARCH=""; PUBLIC_HOST=""; SECRETS_FILE=""; SEED_TAG=""; POOL="${WORKSHOP_METALLB_POOL:-default}"; FLUX_NS="${WORKSHOP_FLUX_NAMESPACE:-flux-system}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --team) TEAM_SEL="${2:?}"; shift 2 ;;       --org) ORG="${2:?}"; shift 2 ;;
@@ -62,6 +64,7 @@ while [ $# -gt 0 ]; do
     --restage) RESTAGE=1; shift ;;              --dry-run) DRY=1; shift ;;
     --opencode-archive) OC_ARCH="${2:?}"; shift 2 ;; --code-server-archive) CS_ARCH="${2:?}"; shift 2 ;;
     --public-host) PUBLIC_HOST="${2:?}"; shift 2 ;; --secrets-file) SECRETS_FILE="${2:?}"; shift 2 ;;
+    --metallb-pool) POOL="${2:?}"; shift 2 ;; --flux-namespace) FLUX_NS="${2:?}"; shift 2 ;;
     --seed-tag) SEED_TAG="${2:?}"; shift 2 ;;
     --vscode-extension-archive) EXT_ARCH="${2:?}"; shift 2 ;; --no-vscode-extension) NO_EXT=1; shift ;;
     --oc-password) OC_PW_IN="${2:?}"; shift 2 ;;
@@ -243,7 +246,7 @@ for t in "${topic_list[@]}"; do
   if [ -e "$dest" ] && [ "$RESTAGE" = 1 ]; then
     bak="$dest.bak-$(date +%Y%m%d-%H%M%S)"; do_ mv "$dest" "$bak"; note "moved existing $dest aside to $bak"
   fi
-  sargs=(--topic "$t" --team "$TEAM_SEL" --org "$ORG" --model "$NAI_MODEL" --dest-root "$ROOT" --yes --format "$OC_FLAVOR")
+  sargs=(--topic "$t" --team "$TEAM_SEL" --org "$ORG" --model "$NAI_MODEL" --dest-root "$ROOT" --yes --format "$OC_FLAVOR" --metallb-pool "$POOL" --flux-namespace "$FLUX_NS")
   [ -z "$SEED_TAG" ] || sargs+=(--seed-tag "$SEED_TAG")
   [ "$DRY" = 1 ] && sargs+=(--dry-run)
   echo "  -- $t -> $dest"

@@ -1,0 +1,256 @@
+[
+  {
+    "id": "W01",
+    "text": "research the exercise",
+    "expected": [
+      "research",
+      "review"
+    ]
+  },
+  {
+    "id": "W02",
+    "text": "brief me on the depot",
+    "expected": [
+      "research",
+      "review"
+    ]
+  },
+  {
+    "id": "W03",
+    "text": "show supporting evidence",
+    "expected": [
+      "research",
+      "review"
+    ]
+  },
+  {
+    "id": "W04",
+    "text": "summarize the source",
+    "expected": [
+      "research",
+      "review"
+    ]
+  },
+  {
+    "id": "W05",
+    "text": "count the tasks",
+    "expected": [
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W06",
+    "text": "tally open work",
+    "expected": [
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W07",
+    "text": "analyze the list",
+    "expected": [
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W08",
+    "text": "show queue metrics",
+    "expected": [
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W09",
+    "text": "draft a note",
+    "expected": [
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W10",
+    "text": "prepare an email",
+    "expected": [
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W11",
+    "text": "write the team update",
+    "expected": [
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W12",
+    "text": "notify desk in the exercise",
+    "expected": [
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W13",
+    "text": "brief and tally the drill",
+    "expected": [
+      "research",
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W14",
+    "text": "research and count incidents",
+    "expected": [
+      "research",
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W15",
+    "text": "source and analyze the facts",
+    "expected": [
+      "research",
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W16",
+    "text": "provide summary and metrics",
+    "expected": [
+      "research",
+      "analyse",
+      "review"
+    ]
+  },
+  {
+    "id": "W17",
+    "text": "brief me and draft a note",
+    "expected": [
+      "research",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W18",
+    "text": "research then draft an update",
+    "expected": [
+      "research",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W19",
+    "text": "review source and email the mock desk",
+    "expected": [
+      "research",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W20",
+    "text": "summary and draft",
+    "expected": [
+      "research",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W21",
+    "text": "count and draft a note",
+    "expected": [
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W22",
+    "text": "tally then update",
+    "expected": [
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W23",
+    "text": "analyze and prepare email draft",
+    "expected": [
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W24",
+    "text": "metrics and note",
+    "expected": [
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W25",
+    "text": "brief the drill, count tasks and draft a note",
+    "expected": [
+      "research",
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W26",
+    "text": "identify evidence, tally, then draft",
+    "expected": [
+      "research",
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W27",
+    "text": "research and analyze status and write update",
+    "expected": [
+      "research",
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W28",
+    "text": "source, metrics and draft",
+    "expected": [
+      "research",
+      "analyse",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "id": "W29",
+    "text": "paint a landscape",
+    "expected": []
+  },
+  {
+    "id": "W30",
+    "text": "sing an old song",
+    "expected": []
+  }
+]

@@ -1,0 +1,46 @@
+role,question,expected
+public,What does the council vacancy say?,DOC-01
+public,What does the flag rotation say?,DOC-02
+public,What does the meeting delegation say?,DOC-03
+public,What does the unsolicited vendor proposal say?,DOC-04
+public,What does the proclamation review say?,DOC-05
+public,What does the accountability report say?,DOC-06
+public,What does the resident feedback say?,DOC-07
+public,What does the facility booking say?,DOC-08
+staff,What does the asset inventory say?,DOC-09
+staff,What does the maintenance log say?,DOC-10
+public,What does the rate filing summary say?,DOC-11
+public,What does the hearing submission say?,DOC-12
+staff,What does the region scheduling say?,DOC-13
+staff,What does the equipment reference say?,DOC-14
+staff,What does the shift handoff say?,DOC-15
+manager,What does the records appeal say?,DOC-16
+staff,What does the bay inspection record say?,DOC-17
+staff,What does the customer complaint say?,DOC-18
+staff,What does the card dispute say?,DOC-19
+staff,What does the branch opening say?,DOC-20
+staff,What does the cash training say?,DOC-21
+staff,What does the document copy request say?,DOC-22
+manager,What does the access review say?,DOC-23
+staff,What does the vendor invitation say?,DOC-24
+staff,What does the service ticket say?,DOC-25
+staff,What does the reconciliation summary say?,DOC-26
+public,What does the archive retention say?,DOC-27
+manager,What does the staff transfer say?,DOC-28
+custodian,What does the investigation panel say?,DOC-29
+custodian,What does the confidential review say?,DOC-30
+public,moon cheese,
+public,jupiter volcano,
+public,brass trumpet,
+public,rainbow polygons,
+public,quantum bananas,
+public,silent flute,
+public,citrus orchard,
+public,piano strings,
+public,marble recipe,
+public,medieval stamp,
+public,What does the records appeal say?,
+public,What does the access review say?,
+public,What does the staff transfer say?,
+public,What does the investigation panel say?,
+public,What does the confidential review say?,

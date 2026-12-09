@@ -1,5 +1,8 @@
-# scripts/ (SCAFFOLD / WIP)
-
-Copied unchanged from `topics/01-day56/scripts/` because they are topic-neutral: `catch-up.sh`, `stage-personalize.sh`, `use-opencode-v1.sh`.
-
-TODO (topic-specific, not copied): `promote.sh`, `smoke.sh`, `run-queue.sh`. Adapt them from 01-day56 once the app, namespaces and queue exist; they hard-code `day56` names today.
+# BYO kit helpers
+- `check-mission.py`: validates pitch structure, not facilitator approval.
+- `check-build.py`: verifies badge/tag against a deployed app.
+- `check-mission-report.py`: checks declared case count, metrics, dataset/revision and review.
+- `promote.sh`: scoped Pipeline Owner only; opens reviewed QA/Prod PR, never merges.
+- `stage-example.sh`: opt in to a brand-new illustrative directory; no modifications to participant kit.
+- `rehearse-queue.py`: local demonstration only with reviewed stylesheet patches; no remote operations.
+- `catch-up.sh`: no automatic solution or push. Facilitators approve any scope switch.

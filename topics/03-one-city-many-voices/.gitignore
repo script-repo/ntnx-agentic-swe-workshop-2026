@@ -4,3 +4,6 @@ __pycache__/
 .env
 .pytest_cache/
 queue/runs/
+*.db
+*.db-*
+evals/reports/

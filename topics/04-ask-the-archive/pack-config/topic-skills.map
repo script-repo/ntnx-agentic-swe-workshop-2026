@@ -1,5 +1,5 @@
 # Which topic skills each pack agent may load (space separated). Used by agents/tools/apply-pack.sh.
-# SCAFFOLD / WIP: no topic skills exist yet, so every agent gets the pack skills only.
+# Uses the workshop pack skills; local domain guardrails are in AGENTS.md.
 spec-writer:
 data-forger:
 builder:

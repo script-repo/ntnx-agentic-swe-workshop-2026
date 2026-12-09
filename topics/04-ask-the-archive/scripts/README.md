@@ -1,5 +1,3 @@
-# scripts/ (SCAFFOLD / WIP)
+# Archive commands
 
-Copied unchanged from `topics/01-day56/scripts/` because they are topic-neutral: `catch-up.sh`, `stage-personalize.sh`, `use-opencode-v1.sh`.
-
-TODO (topic-specific, not copied): `promote.sh`, `smoke.sh`, `run-queue.sh`. Adapt them from 01-day56 once the app, namespaces and queue exist; they hard-code `day56` names today.
+Use `catch-up.sh cp1-spec|cp2-mvp APPLY` on a clean workspace; copies locally only. `promote.sh` prepares tag-only approval PRs (never merges). `smoke.sh` checks HTTP. `check-build.py` checks exact badge. `rehearse-queue.py` uses a disposable local Git remote. See numbered prompt sheets.

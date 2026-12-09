@@ -1,0 +1,4 @@
+[{"id":"T01","path":"docs/citation-review.md","title":"Document citation review checklist","case":"ok"},
+{"id":"T02","path":"docs/metadata-review.md","title":"Missing date acceptance case","case":"failed"},
+{"id":"T03","path":"docs/content-owner.md","title":"Out-of-scope fixture","case":"scope"},
+{"id":"T04","path":"docs/facilitator-notes.md","title":"Do not attempt after two blocks","case":"ok"}]

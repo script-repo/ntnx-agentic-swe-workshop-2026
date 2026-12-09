@@ -1,5 +1,5 @@
 {
-  // OpenCode V2 project config for Day 56 (team __GRP__).
+  // OpenCode V2 project config for Ask the Archive (team __GRP__).
   // Docs: https://opencode.ai/docs/config/ , /docs/providers/ , /docs/permissions/
   // [VERIFY] If the lab VM runs OpenCode 1.x, use compat/opencode-v1/ instead (scripts/use-opencode-v1.sh).
   "$schema": "https://opencode.ai/config.json",

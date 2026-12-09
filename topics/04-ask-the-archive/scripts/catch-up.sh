@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
-# Catch up to a facilitator checkpoint without breaking the pipeline.
-# Usage: scripts/catch-up.sh cp1-spec|cp2-mvp|cp3-dev|cp4-promoted|cp5-hardened|cp6-queue
-# Copies the checkpoint's files onto main EXCEPT deploy/ (so live image tags are untouched), commits, pushes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cp="${1:?checkpoint name, e.g. cp2-mvp}"
-git switch -q main
-git pull -q --rebase origin main
-git fetch -q origin "$cp"
-git stash push -q -u -m "before-catch-up-$cp" || true
-git checkout "origin/$cp" -- . ':(exclude)deploy'
-git add -A
-git commit -q -m "catch-up: copy $cp (deploy/ unchanged)" || { echo "Already at $cp"; exit 0; }
-git push -q origin main
-echo "Now at $cp content. Your previous uncommitted work (if any) is in: git stash list"
+[ "${2:-}" = APPLY ] || { echo 'Review, then append APPLY'; exit 2; }
+[ -z "$(git status --porcelain)" ] || { echo 'Working tree is not clean'; exit 3; }
+case "${1:-}" in
+cp1-spec) [ ! -e problem.md ] && [ ! -e spec.md ]; cp checkpoints/cp1-spec/{problem,spec}.md . ;;
+cp2-mvp)
+python - <<'PY'
+import ast
+from pathlib import Path
+old=Path('app/main.py')
+line=next(x for x in old.read_text().splitlines() if x.startswith('GREETING = '))
+value=ast.literal_eval(ast.parse(line).body[0].value)
+src=Path('checkpoints/cp2-mvp/app/main.py').read_text()
+old.write_text(src.replace('GREETING = "Ask the Archive"','GREETING = '+repr(value),1))
+PY
+rm tests/test_starter.py
+cp checkpoints/cp2-mvp/tests/test_archive.py tests/
+;;
+*) exit 2 ;;
+esac
+echo 'Copied locally; verify and commit yourself. No remote changes.'

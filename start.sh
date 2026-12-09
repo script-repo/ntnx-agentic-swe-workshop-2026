@@ -8,7 +8,7 @@
 # Options (all optional; anything missing is asked interactively):
 #   --topic N|slug    e.g. 1, 01, day56, archive        --team grp01..grp04
 #   --org ORG         GitHub org/user for your team repo  --model NAME   unified endpoint name (the key is bound to it)
-#   --dest-root DIR   where to stage (default ~/workshop)  --metallb-pool NAME   --seed-tag TAG
+#   --dest-root DIR   where to stage (default ~/workshop)  --metallb-pool NAME   --flux-namespace NAME   --seed-tag TAG
 #   --format auto|v1|v2   OpenCode config format (auto = follow `opencode --version`; default auto)
 #   --yes             answer yes to the WIP confirmation (non-interactive use)
 #   --dry-run         stage into a temp folder, show what would be created, then delete it
@@ -22,7 +22,7 @@ for f in "$repo/.env" "$HOME/.workshop.env"; do
 done
 
 TOPIC=""; TEAM_SEL="${TEAM:-}"; ORG="${GITHUB_ORG:-}"; MODEL="${NAI_MODEL:-}"
-DEST_ROOT="${WORKSHOP_DIR:-$HOME/workshop}"; POOL="default"; SEED="__SEED_TAG__"; FORMAT=auto
+DEST_ROOT="${WORKSHOP_DIR:-$HOME/workshop}"; POOL="default"; FLUX_NS="flux-system"; SEED="__SEED_TAG__"; FORMAT=auto
 YES=0; DRY=0; LIST=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -32,6 +32,7 @@ while [ $# -gt 0 ]; do
     --model) MODEL="${2:?}"; shift 2 ;;
     --dest-root) DEST_ROOT="${2:?}"; shift 2 ;;
     --metallb-pool) POOL="${2:?}"; shift 2 ;;
+    --flux-namespace) FLUX_NS="${2:?}"; shift 2 ;;
     --seed-tag) SEED="${2:?}"; shift 2 ;;
     --format) FORMAT="${2:?}"; shift 2 ;;
     --yes) YES=1; shift ;;
@@ -41,6 +42,7 @@ while [ $# -gt 0 ]; do
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$POOL" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ && "$FLUX_NS" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || { echo "Invalid MetalLB pool or Flux namespace" >&2; exit 2; }
 case "$FORMAT" in auto|v1|v2) ;; *) echo "--format must be auto, v1 or v2" >&2; exit 2 ;; esac
 INTERACTIVE=0; [ -t 0 ] && [ -t 1 ] && INTERACTIVE=1
 
@@ -159,6 +161,10 @@ if [ -x "$work/scripts/stage-personalize.sh" ]; then
   "$work/scripts/stage-personalize.sh" "$TEAM_SEL" "$ORG" "$MODEL" "$POOL" "$SEED" >"$tmp/personalize.log" 2>&1 || { cat "$tmp/personalize.log" >&2; exit 1; }
   head -1 "$tmp/personalize.log"
   if grep -q '__SEED_TAG__' -r "$work/deploy" 2>/dev/null; then echo "Note: the image seed tag is still __SEED_TAG__ (your facilitator provides it; re-run with --seed-tag TAG if you were given one)."; fi
+fi
+# All workshop Flux references must agree with NKP's actual controller namespace.
+if [ "$FLUX_NS" != flux-system ] && [ -d "$work/deploy" ]; then
+  find "$work/deploy" -type f \( -name '*.yaml' -o -name '*.yml' \) -exec sed -i "s/flux-system/$FLUX_NS/g" {} +
 fi
 if [ "$use_v1" = 1 ] && [ -x "$work/scripts/use-opencode-v1.sh" ]; then
   echo "OpenCode ${oc_major:-1}.x detected: switching the staged folder to the V1 config format."

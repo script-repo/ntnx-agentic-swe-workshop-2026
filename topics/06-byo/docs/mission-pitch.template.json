@@ -1,0 +1,15 @@
+{
+  "user_and_decision": "",
+  "model_job": "",
+  "human_decision": "",
+  "data_source": "",
+  "smallest_useful_slice": "",
+  "failure_mode": "",
+  "stories": [],
+  "evaluations": [],
+  "follow_on_tickets": [],
+  "data_kind": "",
+  "single_app": false,
+  "private_inference": false,
+  "no_external_side_effects": false
+}

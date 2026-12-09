@@ -1,0 +1,32 @@
+{
+  "03": {
+    "name":"Resident Request Router",
+    "purpose":"Draft a grounded multilingual municipal triage note for a person. No real municipal policy or official response.",
+    "list_tool":"list_service_topics","get_tool":"get_service_article",
+    "example":"Quelle est la procédure de collecte des déchets ?",
+    "documents":[
+      {"id":"DEMO-WASTE-01","title":"Déchets / waste collection","text":"DÉMONSTRATION. Pour une collecte de déchets manquée, la personne du service vérifie le calendrier fictif et consigne l'identifiant de zone démo. For a missed waste pickup, check the fictional calendar and record a demo zone ID."},
+      {"id":"DEMO-PARKS-01","title":"Parcs / parks","text":"FICTIONAL. Damaged park benches go to Parks Services. A reviewer checks the demo asset code; no work order is opened."},
+      {"id":"DEMO-PERMIT-01","title":"Permis / permits","text":"FICTIONAL. Permit requests go to the demonstration Permit Desk for a checklist. No timing, fee or approval is promised."}
+    ]},
+  "05": {
+    "name":"Chief of Staff",
+    "purpose":"Summarize the fictional drill or write a reviewer-ready brief. The MCP catalog has no messaging or task write tool.",
+    "list_tool":"list_rehearsal_sources","get_tool":"get_rehearsal_source",
+    "example":"Summarize the open tasks in the fictional drill.",
+    "documents":[
+      {"id":"DEMO-OPS-01","title":"Fictional drill status","text":"The fictional workshop exercise reopened one demo depot. Two desk follow-ups remain open. This record does not authorize any operational dispatch."},
+      {"id":"DEMO-LIST-01","title":"Synthetic open task register","text":"The fictional drill task register has two open tasks and one done: review the demo brief, double-check evidence, and completed room setup."},
+      {"id":"DEMO-POLICY-01","title":"Mock-only approval rules","text":"A human reviews the proposal. No actual message, booking or write to an external system is allowed."}
+    ]},
+  "06": {
+    "name":"Bring Your Own Mission · illustrative Resource Desk",
+    "purpose":"Illustration only, not an attendee workflow. Find a resource-policy reference to inform a review; no reservations.",
+    "list_tool":"list_resource_policies","get_tool":"get_resource_policy",
+    "example":"What should our demo host check before routing a projector equipment request?",
+    "documents":[
+      {"id":"DEMO-EQUIP-01","title":"Illustrative equipment desk","text":"For a projector or microphone equipment request, record the fictional equipment ID and route to the demo Equipment desk for human review. No real checkout occurs."},
+      {"id":"DEMO-ROOM-01","title":"Illustrative room triage","text":"For a room or meeting space request, record the fictional room code. Send the recommendation for internal review only. No reservation is made."},
+      {"id":"DEMO-HOLD-01","title":"Illustrative manual hold","text":"Mixed room and equipment requests or unsupported data stay on hold. They cannot be approved from the demonstration."}
+    ]}
+}
