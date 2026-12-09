@@ -37,17 +37,19 @@ On a terminal with no values, `configure-endpoint.sh` prompts (the API key is hi
 
 `start.sh` (topic picker) is a facilitator/advanced tool: it re-stages a topic for a team on a VM that is already seeded (`./start.sh --help`). Seeding uses it for you.
 
+For NKP with a non-default MetalLB pool and Flux namespace, add `--metallb-pool metallb --flux-namespace kommander-flux` (verify the actual namespace first). Staging does not register or deploy Flux objects, create cluster privileges, or push code. A facilitator must configure those separately; scope Flux reconciliation credentials to that team's namespaces.
+
 ## Topics
 | # | Topic | Status |
 |---|---|---|
-| 01 | `topics/01-day56` - Day 56: The Complaint Clock Keeper | **READY** (the only fully built topic) |
-| 02 | `topics/02-right-of-way` - Right-of-Way, Right Now: Vegetation Triage | **WIP scaffold** |
-| 03 | `topics/03-one-city-many-voices` - One City, Many Voices: The Resident Request Router | **WIP scaffold** |
-| 04 | `topics/04-ask-the-archive` - Ask the Archive: The Cited Knowledge Desk | **WIP scaffold** |
-| 05 | `topics/05-one-voice-many-hands` - One Voice, Many Hands: The Chief of Staff | **WIP scaffold** |
-| 06 | `topics/06-byo` - Your Problem, Our Pattern (bring your own) | **WIP scaffold** (uses `starter-kits/original-problem-template`) |
+| 01 | `topics/01-day56` - Day 56: The Complaint Clock Keeper | **READY** |
+| 02 | `topics/02-right-of-way` - Right-of-Way, Right Now: Vegetation Triage | **READY** |
+| 03 | `topics/03-one-city-many-voices` - One City, Many Voices: The Resident Request Router | **READY** |
+| 04 | `topics/04-ask-the-archive` - Ask the Archive: The Cited Knowledge Desk | **READY** |
+| 05 | `topics/05-one-voice-many-hands` - One Voice, Many Hands: The Chief of Staff | **READY** |
+| 06 | `topics/06-byo` - Your Problem, Our Pattern (bring your own) | **READY** (uses `starter-kits/original-problem-template`) |
 
-WIP scaffolds have the folder structure, config and a `TODO` checklist, but **no app, no data, no deploy files and no lab steps**. Nothing has been invented for them.
+All six topics now contain a Lab 0 starter. Topics 2–6 include scenario-specific checkpoint code, prompts and tests. The optional Lab 7 packages are separate from the baseline live validation. Stage all six with `--topics all`; publish only the chosen topic to the team repository. Never force-push a different topic onto an active team repository.
 
 ## Repository layout
 ```
@@ -57,7 +59,7 @@ vm-seed/                VM seeding: seed-vm.sh, configure-endpoint.sh, install-o
 start.sh                topic picker / stager (facilitator/advanced; seeding calls it)
 .env.example            placeholders for the inference endpoint (NAI_BASE_URL, NAI_API_KEY, NAI_MODEL); real values never go in the repo
 agents/                 lab agent pack v0.3.0: 6 agents (V2 + V1 compat), 17 lab-* skills, vendor/ reference copies, tools/, LICENSES/
-topics/                 01-day56 (built) and 02..06 (scaffolds); each has TOPIC.txt (title, status) read by start.sh
+topics/                 01-day56 and 02..06 (built starters); each has TOPIC.txt (title, status) read by start.sh
 labs/                   lab guide for topic 01 (Markdown + PDF) and its source
 starter-kits/           six generic kits + original-problem template
 facilitator/            design, run-of-show, agenda, use-case write-ups, deck (PDF + PPTX)

@@ -5,8 +5,8 @@ namespace: day56-__GRP__-prod
 resources:
   - ../../base
 images:
-  - name: ghcr.io/__GITHUB_ORG__/day56-__GRP__
-    newName: ghcr.io/__GITHUB_ORG__/day56-__GRP__
+  - name: ghcr.io/__GITHUB_ORG__/agentic-workshop-__GRP__
+    newName: ghcr.io/__GITHUB_ORG__/agentic-workshop-__GRP__
     newTag: __SEED_TAG__
 configMapGenerator:
   - name: day56-config

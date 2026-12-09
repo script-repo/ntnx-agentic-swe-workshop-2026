@@ -1,0 +1,4 @@
+# 5 · Evaluate citations, refusal and role separation
+**01 OpenCode chat:** “Review the 45 synthetic cases. Report top-three retrieval, correct supported answers, neutral refusal and any role mismatch. Do not lower thresholds or claim production identity security. All cases and role tags are fictional.”
+**02 Terminal:** `python evals/run_evals.py --mode mock --output evals/reports/rehearsal.json`; then `python evals/check_report.py --report evals/reports/rehearsal.json --allow-mock`. Expected: local fixture metrics only. Omit `--allow-mock` and confirm NO-GO.
+**03 Facilitator terminal with provider access:** `python evals/run_evals.py --mode nai --output evals/reports/latest.json`; then `REQUIRE_EVALS=true python evals/check_report.py`. Human source spot-check and approval still required. Never commit provider secrets.

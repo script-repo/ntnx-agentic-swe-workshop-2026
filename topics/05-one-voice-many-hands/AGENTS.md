@@ -1,24 +1,3 @@
-# AGENTS.md - Topic 05: One Voice, Many Hands: The Chief of Staff (team __GRP__)
-
-> SCAFFOLD / WIP. This file is a skeleton. Do not treat anything below as final project rules.
-
-OpenCode loads this file into every agent's context. Keep it short and true.
-Humans edit it; agents may only append to the "Decisions log" at the bottom.
-
-## What this project is
-TODO: one paragraph from the facilitator. Source write-up: `facilitator/use-case-writeups-v1.md section 5`.
-
-## Stack (do not change without the Spec Owner)
-TODO: language, framework, data store, entry point, health endpoint, inference client (see topics/01-day56/AGENTS.md for the shape).
-
-## Layout
-TODO: mirror topics/01-day56/AGENTS.md once the app layout exists.
-
-## Commands
-TODO
-
-## Rules for every agent
-TODO: topic-specific rules. Generic rules (small tasks, spec first, no secrets, never run git push / kubectl / flux / gh) are added by the lab agent pack block below at staging.
-
-## Decisions log
-- (empty)
+# Chief of Staff · team __GRP__
+Keep the workshop app fictional and synthetic. Scope is one coordinator, allow-listed Researcher, Analyst, Drafter and Reviewer, a local mock outbox, a visible bounded board, and append-only audit. Never let any app agent approve, send, deploy, directly execute system tools or open external links. Only a person reviews the mock draft; this is a trusted workshop UI, not a production identity system.
+Use the Python standard library, SQLite, separate knowledge fixtures and a Docker image deployed by Flux. Run `python -m unittest discover -s tests -v`. Never commit secrets. Only the pipeline owner can open a reviewed GitHub PR; neither workshop development agents nor runtime specialists can merge or deploy independently. Distinguish build-time coding agents from the app's runtime specialists.

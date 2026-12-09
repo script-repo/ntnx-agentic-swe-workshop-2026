@@ -1,4 +1,4 @@
 title=Right-of-Way, Right Now: Vegetation Triage
-status=scaffold
+status=ready
 slug=right-of-way
 source=use-case-writeups-v1.md section 2

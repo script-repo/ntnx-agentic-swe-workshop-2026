@@ -1,0 +1,2 @@
+# Vegetation Triage quality gate
+22 fictional labelled notes, including four urgent and a paraphrase pair. Reviewed labels are mandatory before actual promotion. Check 100% urgent recall, 100% abstention on fixture cases labelled unclear, 85% overall urgency accuracy, identical urgent paraphrase and zero provider errors. Fixture result is not actual model or safety performance. No work can be scheduled inside this app.

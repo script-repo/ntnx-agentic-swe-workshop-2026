@@ -1,0 +1,23 @@
+segment,note,expected
+SYN-001,Leaning tree near demo conductor; synthetic observation.,urgent
+SYN-002,Split trunk on dummy patrol grid.,urgent
+SYN-003,Hanging limb over fictional span.,urgent
+SYN-004,Close branches in mock corridor.,review
+SYN-005,Clearance concern near synthetic marker.,review
+SYN-006,Branch growth approaching demo edge.,review
+SYN-007,Slow clearance change on synthetic stretch.,review
+SYN-008,"Check clearance, photo unavailable.",review
+SYN-009,Close branches at imaginary span.,review
+SYN-010,Routine brush in demo strip.,routine
+SYN-011,Low saplings outside fictional span.,routine
+SYN-012,Shrub growth in imaginary corridor.,routine
+SYN-013,Dense brush at mock marker.,routine
+SYN-014,Low brush in practice strip.,routine
+SYN-015,"Routine shrub, dry note.",routine
+SYN-016,Saplings in demo ditch.,routine
+SYN-017,"Check again, unreadable field entry.",unclear
+SYN-018,No detail recorded at demo marker.,unclear
+SYN-019,Unknown object; not enough detail.,unclear
+SYN-020,"Missing photo, abbreviated synthetic note.",unclear
+SYN-021,Tree leans near fictional wires; demo note.,urgent
+SYN-022,Low brush; normal scheduled review.,routine

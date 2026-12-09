@@ -1,6 +1,8 @@
 # Lab 2 build tasks (one task = one commit)
 Use `/build-task <n>` in OpenCode with the builder agent.
 
+**Keep the running build badge.** Use the shared page template so each page displays a bottom-left `Build N` from `APP_BUILD_NUMBER`. Append the attempt on reruns (for example, `Build 42.2`), and retain the exact escaped `APP_VERSION` image tag in the badge tooltip. The workflow bakes these values into the image; never look up the latest build or override them in the deployment. Keep workshop HTML responses `Cache-Control: no-store`. Show `Local build` when the number is missing. Add a test with synthetic image-tag and build-number values.
+
 | # | Task | Done when |
 |---|---|---|
 | 1 | Swap the hello app for a FastAPI skeleton (keep `python -m app.main`, keep `/health` = ok), add fastapi/uvicorn/jinja2/httpx/python-multipart to requirements.txt | `MOCK_LLM=1 python -m pytest -q` passes; `/health` returns ok |

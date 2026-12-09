@@ -1,0 +1,7 @@
+[
+ ["reserve a room","rooms"],["need meeting space","rooms"],["classroom for our session","rooms"],
+ ["need a projector","equipment"],["borrow a microphone","equipment"],["need an adapter","equipment"],
+ ["please locate a screen","equipment"],["need an hdmi cable","equipment"],["test the webcam","equipment"],
+ ["we need a room and projector","hold"],["classroom with a microphone","hold"],["can we order lunch","hold"],
+ ["change my travel booking","hold"],["hello team","hold"],["code review requested","hold"]
+]

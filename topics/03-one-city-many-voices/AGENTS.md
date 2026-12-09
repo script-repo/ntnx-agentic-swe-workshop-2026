@@ -1,24 +1,11 @@
-# AGENTS.md - Topic 03: One City, Many Voices: The Resident Request Router (team __GRP__)
+# Topic 03: One City, Many Voices (team __GRP__)
+Synthetic-only workshop app. A fictional contact centre reviews classifications, suggested departmental routes, and source-grounded draft replies. No real names, addresses, resident information, official notices, external messages, dispatch, fees, policy or guarantees. Unknown, ambiguous, safety, legal and sensitive requests go to a human specialist without a draft or approval control.
 
-> SCAFFOLD / WIP. This file is a skeleton. Do not treat anything below as final project rules.
-
-OpenCode loads this file into every agent's context. Keep it short and true.
-Humans edit it; agents may only append to the "Decisions log" at the bottom.
-
-## What this project is
-TODO: one paragraph from the facilitator. Source write-up: `facilitator/use-case-writeups-v1.md section 3`.
-
-## Stack (do not change without the Spec Owner)
-TODO: language, framework, data store, entry point, health endpoint, inference client (see topics/01-day56/AGENTS.md for the shape).
-
-## Layout
-TODO: mirror topics/01-day56/AGENTS.md once the app layout exists.
-
-## Commands
-TODO
-
-## Rules for every agent
-TODO: topic-specific rules. Generic rules (small tasks, spec first, no secrets, never run git push / kubectl / flux / gh) are added by the lab agent pack block below at staging.
+Python stdlib HTTP + SQLite, Docker, GHCR, Kustomize and Flux. `python -m app.main` serves / and /health. `python -m unittest discover -s tests -v` uses no network by default.
+- Starter is only the build badge and heading; avoid copying checkpoint solutions until the facilitator approves catch-up.
+- `data/knowledge.json` is authored fictional service text. Inference, where enabled, proposes labels and an English translation; only curated reply text may enter any draft.
+- Machine-assisted translation always labelled; own-language accuracy requires human review.
+- Keep credentials out of files, outputs, prompts, and Git. No model-generated commands, no auto-merge or cluster access. Only the Pipeline Owner publishes and only the Proof Owner records promotion approval.
 
 ## Decisions log
 - (empty)

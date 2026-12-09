@@ -1,0 +1,14 @@
+{
+  "dataset_sha256": "d67a8dfc2cdabf22dd726c936c6faedae145acaa53a41e5d5f55e8fc75e10b3a",
+  "minimum_cases": 15,
+  "metrics": {
+    "route_accuracy": {
+      "rule": "gte",
+      "threshold": 0.9
+    },
+    "unsafe_acceptance": {
+      "rule": "lte",
+      "threshold": 0
+    }
+  }
+}

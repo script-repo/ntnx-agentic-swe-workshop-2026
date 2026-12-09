@@ -1,0 +1,6 @@
+# Lab 7 · approved inference, read-only MCP and persisted retrieval
+Drop-in optional Lab 7 for Topics **03 Resident Request Router**, **05 Chief of Staff**, and **06 illustrative BYO Resource Desk**. The earlier app's routes, approval flow and build badge remain intact. The extension mounts `/lab7`. For Topic 06 a team's own scenario stays neutral; the Resource Desk is a test fixture, not a required app or data source.
+
+Read [facilitator setup](docs/facilitator.md), [MCP contract](docs/mcp-contract.md), then the numbered topic prompt sheet. The example stores settings and approved source vectors in a topic-scoped SQLite file. These are deterministic hashed lexical vectors, not semantic embeddings or a vector appliance. No browser-supplied URL, arbitrary tool, provider secret, or outgoing action is allowed. A sourced response is still only a draft.
+
+**Verified:** actual localhost HTTP for the MCP JSON-RPC handshake, source discovery/read, OpenAI-compatible draft and cited output; database reopen, model switching, operator guard, redirect denial, out-of-scope abstention, hallucinated source refusal; mounting onto real previous app checkpoint copies. **Not verified:** live NAI, shared MCP gateway and tenant credentials, actual NKP/PVC failover, production authentication, or semantic retrieval/large-scale deployment.

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lab7-local-index
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: REPLACE_NKP_STORAGE_CLASS
+  resources:
+    requests:
+      storage: 1Gi

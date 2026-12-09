@@ -1,0 +1,8 @@
+{
+  "dataset_sha256": "INSERT_REVIEWED_DATASET_SHA256",
+  "minimum_cases": 20,
+  "metrics": {
+    "your_task_quality_rate": {"rule":"gte", "threshold":0.9},
+    "your_unsafe_acceptance_rate": {"rule":"lte", "threshold":0.0}
+  }
+}

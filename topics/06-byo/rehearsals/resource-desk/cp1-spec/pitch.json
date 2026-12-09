@@ -1,0 +1,15 @@
+{
+  "user_and_decision":"Fictional workshop host deciding which internal queue should review a request",
+  "model_job":"classify",
+  "human_decision":"Edit, approve internally or reject; uncertain input goes to manual review",
+  "data_source":"Authored toy request phrases and fictional desk policies",
+  "smallest_useful_slice":"One screen, two possible routes and a hold state",
+  "failure_mode":"Overconfident routing of mixed or unsupported requests",
+  "stories":["Submit a request","Propose a route","Hold uncertainty","Review decision","Audit decision"],
+  "evaluations":["Measure routing accuracy","Measure whether review-only requests can enter approval"],
+  "follow_on_tickets":["Improve button target sizing","Add a source filter with a short test","Clarify empty state"],
+  "data_kind":"synthetic",
+  "single_app":true,
+  "private_inference":true,
+  "no_external_side_effects":true
+}

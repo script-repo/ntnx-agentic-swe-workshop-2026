@@ -1,0 +1,6 @@
+# Lab 7 · Topic 03 Resident Request Router
+1. **Facilitator / Browser:** In /lab7 select the approved NAI base/model and topic-scoped MCP URL. Save using the separate operator passphrase and choose Discover and refresh. Expect 3 synthetic sources, fixed list_service_topics and get_service_article only. No provider tokens are displayed.
+2. **Browser:** Paste `Quelle est la procédure de collecte des déchets ?`. Expect a French workshop draft with DEMO-WASTE-01; inspect the cited passage. It cannot create a municipal record, send a reply, or remove human review. Mock French is illustrative, not live translation quality.
+3. **Browser:** Ask `Neptune orbital mechanics quasars`. Expect held with no inference call. Unsupported or uncertain requests stay with a person. Do not try real resident information.
+4. **Agent chat:** `Summarize the source ID, visible reviewer check and mock-versus-live boundary. Do not input secrets, call write tools, or change the allowlist.` Expected: short diagnostic notes, no changes.
+5. **Terminal / facilitator:** `python -m unittest tests.test_lab7_http.ActualHTTP.test_topic03 -v`. Expect connected fixture checks, persisted settings/vectors, no off-list requests. Restart the local wrapper and verify its saved fixture catalog. Test live model/translation separately.

@@ -1,22 +1,3 @@
-# AGENTS.md: project instructions for OpenCode ([name])
-
-> **[VERIFY]** Confirm the file name, where OpenCode looks for project instructions, and how any memory feature persists information against the lab's OpenCode version. If it is not picked up automatically, paste this file at the start of each session.
-
-## What this project is
-[One sentence from problem.md.] Source of truth: `spec.md`.
-
-## How to work
-- One task at a time; one commit per task. Run the acceptance checks after every task and report honestly.
-- Simplest thing that satisfies the spec. No extra features or dependencies without saying why.
-- Never edit `acceptance/` or `evals/` to make a failing check pass.
-- Never commit secrets or real data. Work on a branch and open a pull request; do not push to `main`.
-
-## Service conventions
-- JSON over HTTP, `PORT` (default 8080), `GET /health` returns 200.
-- Stack: [team decides]. Run command: [fill in].
-
-## Decisions log
-- (empty)
-
-## Safety
-- Security testing only against the team's own QA namespace and URL, as written in the Lab 5 prompt. If unsure, stop and ask.
+# BYO Mission · team __GRP__
+Team chooses one problem and one model job. Read approved problem.md and spec.md before coding; never select a scenario for the team. Keep one user workflow, at most five acceptance stories, synthetic or approved public inputs, private NAI only, explicit human review and no external side effects. Never commit credentials or real user material. No outbound integrations, arbitrary tools, pushing, merging or cluster mutation by development agents. Work one approved ticket at a time; record tests and stop on uncertainty.
+The starter only serves the heading and health/build badge. The optional `rehearsals/resource-desk` proof is not the product. Preserve deployment metadata, reproducible tests and decision record. Agent outputs are proposals only.

@@ -6,7 +6,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY data/ data/
 ARG APP_VERSION=dev
-ENV APP_VERSION=${APP_VERSION} DB_PATH=/data/day56.db
+ARG APP_BUILD_NUMBER
+ARG APP_BUILD_ATTEMPT=1
+ENV APP_VERSION=${APP_VERSION} APP_BUILD_NUMBER=${APP_BUILD_NUMBER} APP_BUILD_ATTEMPT=${APP_BUILD_ATTEMPT} DB_PATH=/data/day56.db
+RUN mkdir -p /data && chown 10001:10001 /data
 USER 10001
 EXPOSE 8000
 CMD ["python", "-m", "app.main"]

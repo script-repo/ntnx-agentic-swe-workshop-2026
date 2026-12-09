@@ -1,0 +1,6 @@
+[
+  {"id":"T01","title":"Document planner handoff checklist","path":"docs/planner-handoff.md"},
+  {"id":"T02","title":"Prohibit invalid approved export","path":"docs/export-review.md"},
+  {"id":"T03","title":"Record override checklist","path":"docs/override-review.md"},
+  {"id":"T04","title":"Must not run after consecutive blocks","path":"docs/extra-review.md"}
+]

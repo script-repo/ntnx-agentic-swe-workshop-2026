@@ -4,7 +4,7 @@ metadata:
   name: day56-__GRP__
   namespace: flux-system
 spec:
-  image: ghcr.io/__GITHUB_ORG__/day56-__GRP__
+  image: ghcr.io/__GITHUB_ORG__/agentic-workshop-__GRP__
   interval: 1m
   secretRef:
     name: ghcr-read            # [FACILITATOR SETUP] docker-registry secret able to read GHCR

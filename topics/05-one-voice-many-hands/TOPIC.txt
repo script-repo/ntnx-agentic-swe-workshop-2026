@@ -1,4 +1,4 @@
 title=One Voice, Many Hands: The Chief of Staff
-status=scaffold
+status=ready
 slug=swarm
 source=use-case-writeups-v1.md section 5

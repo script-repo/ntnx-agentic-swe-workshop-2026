@@ -1,6 +1,7 @@
-# evals/
-- `labelled-complaints.csv` - synthetic labelled set (data-forger, Lab 5)
-- `run_evals.py` - written by the tester agent in Lab 5; runs the real model on the VM
-- `reports/latest.json`, `reports/latest.md` - committed results; the pipeline gate reads latest.json
-- `check_report.py` - the gate (provided). Thresholds belong to the Proof Owner.
-Real-model evals run on the VM (the only place that can reach the private endpoint); CI checks the committed report.
+# Evaluation workflow
+- Review the 30 fictional rows in labelled-complaints.csv with the Proof Owner.
+- Use python evals/run_evals.py --mock --output evals/reports/rehearsal for a local dry run (never a real-model pass).
+- Run python evals/run_evals.py with the configured NAI endpoint/model and no MOCK_LLM=1. Save the real report as latest.json and latest.md.
+- REQUIRE_EVALS=true python evals/check_report.py checks report shape, complete case evidence, expected dataset hash, threshold, zero pending cases and all deadline/tone checks.
+- Re-run the real evaluation after source/model changes. The report is evidence, not an independent attestation of the model call.
+- Defensive privacy regression and gate tests are included in cp5-hardened. This is not a penetration-test certification.
